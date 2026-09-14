@@ -1,0 +1,65 @@
+<Window x:Class="MarkdownReader.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings"
+        Width="550" Height="730" MinWidth="480" MinHeight="700"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#F7F7F7" FontFamily="Segoe UI" FontSize="14"
+        UseLayoutRounding="True">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="Folder navigation" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+            <ComboBox x:Name="FolderViewModeComboBox" AutomationProperties.Name="Folder navigation" MinHeight="32">
+                <ComboBoxItem Content="Document tabs — one folder, multiple documents" />
+                <ComboBoxItem Content="Folder tabs — one document per folder tab" />
+            </ComboBox>
+            <TextBlock Text="Applies immediately. Switching to document tabs keeps only the active folder."
+                       Foreground="#5F6368" TextWrapping="Wrap" Margin="0,8,0,20" />
+            <TextBlock Text="Editor" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+            <CheckBox x:Name="DefaultWordWrapCheckBox" Content="Word wrap by default" />
+            <TextBlock Text="Applies when opening an editor. You can change wrapping in each editor."
+                       Foreground="#5F6368" TextWrapping="Wrap" Margin="0,8,0,0" />
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Excluded folders" FontSize="18"
+                   FontWeight="SemiBold" Margin="0,24,0,8" />
+        <TextBlock Grid.Row="2" Foreground="#5F6368" TextWrapping="Wrap" Margin="0,0,0,12"
+                   Text="Folder names such as bin or obj are ignored at every level, regardless of capitalization. Their files and any empty parent folders are hidden from the file tree and search." />
+        <Grid Grid.Row="3" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="FolderNameTextBox" MinHeight="32" VerticalContentAlignment="Center"
+                     AutomationProperties.Name="Excluded folder name"
+                     ToolTip="Enter a folder name, such as bin or obj"
+                     PreviewKeyDown="FolderNameTextBox_PreviewKeyDown" />
+            <Button Grid.Column="1" Content="Add" MinWidth="80" Margin="8,0,0,0" Click="AddFolder_Click" />
+        </Grid>
+        <ListBox x:Name="ExcludedFoldersList" Grid.Row="4" MinHeight="90"
+                 AutomationProperties.Name="Excluded folders" SelectionMode="Extended"
+                 SelectionChanged="ExcludedFoldersList_SelectionChanged" />
+        <Grid Grid.Row="5" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="ValidationText" Foreground="#B42318" TextWrapping="Wrap" Margin="0,0,12,0" />
+            <Button x:Name="RemoveFolderButton" Grid.Column="1" Content="Remove selected"
+                    MinHeight="32" Padding="12,0" IsEnabled="False" Click="RemoveFolder_Click" />
+        </Grid>
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+            <Button Content="Cancel" IsCancel="True" MinWidth="90" Height="34" />
+            <Button Content="Save" IsDefault="True" MinWidth="90" Height="34"
+                    Margin="8,0,0,0" Click="Save_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

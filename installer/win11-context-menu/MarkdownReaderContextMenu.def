@@ -1,0 +1,5 @@
+LIBRARY "MarkdownReaderContextMenu"
+
+EXPORTS
+    DllCanUnloadNow PRIVATE
+    DllGetClassObject PRIVATE
