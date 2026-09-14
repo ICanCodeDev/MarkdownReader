@@ -12,7 +12,7 @@ Markdown, it supports plain text and HTML files.
 
 ## Download
 
-[Download Markdown Reader](https://github.com/ICanCodeDev/MarkdownReader/Releases)
+[Download Markdown Reader](https://github.com/ICanCodeDev/MarkdownReader/releases)
 from the GitHub releases page.
 
 ## What You Can Do
