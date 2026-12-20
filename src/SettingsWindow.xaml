@@ -2,64 +2,353 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Settings"
-        Width="550" Height="730" MinWidth="480" MinHeight="700"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Background="#F7F7F7" FontFamily="Segoe UI" FontSize="14"
+        Width="600"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource DialogBackground}"
+        FontFamily="Segoe UI"
+        FontSize="14"
         UseLayoutRounding="True">
-    <Grid Margin="24">
+    <Window.Resources>
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+        <Style x:Key="SectionLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Margin" Value="2,0,0,8" />
+        </Style>
+
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource DialogSurfaceBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+        </Style>
+
+        <Style x:Key="RowIconStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="2,0,16,0" />
+        </Style>
+
+        <Style x:Key="RowTitleStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        </Style>
+
+        <Style x:Key="RowDescriptionStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+
+        <!-- A Windows 11 style on/off switch. -->
+        <Style x:Key="ToggleSwitchStyle" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <TextBlock x:Name="StateText" Text="Off" Width="28" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource PrimaryTextBrush}" />
+                            <Grid Margin="8,0,0,0">
+                                <Border x:Name="FocusRing" Margin="-3" CornerRadius="13" BorderThickness="1.5"
+                                        BorderBrush="{DynamicResource PrimaryTextBrush}" Visibility="Collapsed" />
+                                <Border x:Name="Track" Width="40" Height="20" CornerRadius="10"
+                                        Background="Transparent" BorderBrush="{DynamicResource ToggleOffBorderBrush}" BorderThickness="1">
+                                    <Ellipse x:Name="Knob" Width="12" Height="12" Margin="4,0"
+                                             HorizontalAlignment="Left" Fill="{DynamicResource ToggleOffKnobBrush}" />
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="StateText" Property="Text" Value="On" />
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+                                <Setter TargetName="Knob" Property="Fill" Value="White" />
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FooterButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinWidth" Value="96" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ControlBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Chrome"
+                                    Padding="{TemplateBinding Padding}"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="6">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="Shade" Background="{DynamicResource PrimaryTextBrush}" CornerRadius="6" Opacity="0" IsHitTestVisible="False" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shade" Property="Opacity" Value="0.04" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Shade" Property="Opacity" Value="0.08" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource PrimaryTextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AccentButtonStyle" TargetType="Button" BasedOn="{StaticResource FooterButtonStyle}">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+        </Style>
+
+        <!-- A removable folder chip. -->
+        <Style x:Key="ChipRemoveButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Margin" Value="4,0,-4,0" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="Transparent" CornerRadius="10">
+                            <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="9"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtlePressedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SeparatorBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel>
-            <TextBlock Text="Folder navigation" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
-            <ComboBox x:Name="FolderViewModeComboBox" AutomationProperties.Name="Folder navigation" MinHeight="32">
-                <ComboBoxItem Content="Document tabs — one folder, multiple documents" />
-                <ComboBoxItem Content="Folder tabs — one document per folder tab" />
-            </ComboBox>
-            <TextBlock Text="Applies immediately. Switching to document tabs keeps only the active folder."
-                       Foreground="#5F6368" TextWrapping="Wrap" Margin="0,8,0,20" />
-            <TextBlock Text="Editor" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
-            <CheckBox x:Name="DefaultWordWrapCheckBox" Content="Word wrap by default" />
-            <TextBlock Text="Applies when opening an editor. You can change wrapping in each editor."
-                       Foreground="#5F6368" TextWrapping="Wrap" Margin="0,8,0,0" />
+
+        <StackPanel Margin="24,20,24,24">
+            <!-- Appearance -->
+            <TextBlock Text="Appearance" Style="{StaticResource SectionLabelStyle}" />
+            <Border Style="{StaticResource CardStyle}" Padding="0">
+                <StackPanel>
+                    <ToggleButton x:Name="ThemeExpanderButton" IsChecked="False" Cursor="Hand"
+                                  HorizontalAlignment="Stretch"
+                                  FocusVisualStyle="{x:Null}"
+                                  AutomationProperties.Name="App theme">
+                        <ToggleButton.Template>
+                            <ControlTemplate TargetType="ToggleButton">
+                                <Border x:Name="Header" Background="Transparent" Padding="16,14" CornerRadius="8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="&#xE790;" Style="{StaticResource RowIconStyle}" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                            <TextBlock Text="App theme" Style="{StaticResource RowTitleStyle}" />
+                                            <TextBlock Text="Select which app theme to display" Style="{StaticResource RowDescriptionStyle}" />
+                                        </StackPanel>
+                                        <Border Grid.Column="2" x:Name="ChevronHost" Width="32" Height="32" CornerRadius="4"
+                                                Background="Transparent">
+                                            <TextBlock x:Name="Chevron" Text="&#xE70D;" FontSize="12"
+                                                       FontFamily="{StaticResource IconFont}"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="Chevron" Property="Text" Value="&#xE70E;" />
+                                    </Trigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="ChevronHost" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="ChevronHost" Property="Background" Value="{DynamicResource SubtlePressedBrush}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </ToggleButton.Template>
+                    </ToggleButton>
+                    <Border x:Name="ThemeOptionsPanel" Visibility="Collapsed" BorderBrush="{DynamicResource CardBorderBrush}"
+                            BorderThickness="0,1,0,0" Padding="52,12,16,14">
+                        <StackPanel>
+                            <RadioButton x:Name="LightThemeRadio" GroupName="AppTheme" Content="Light" Margin="0,0,0,8" />
+                            <RadioButton x:Name="DarkThemeRadio" GroupName="AppTheme" Content="Dark" Margin="0,0,0,8" />
+                            <RadioButton x:Name="SystemThemeRadio" GroupName="AppTheme" Content="Use system setting" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Layout -->
+            <TextBlock Text="Layout" Style="{StaticResource SectionLabelStyle}" Margin="2,24,0,8" />
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE8A9;" Style="{StaticResource RowIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Tabs" Style="{StaticResource RowTitleStyle}" />
+                        <TextBlock Style="{StaticResource RowDescriptionStyle}"
+                                   Text="Folder tabs give each folder its own tab. Document tabs keep one folder open with several documents." />
+                    </StackPanel>
+                    <ComboBox x:Name="FolderViewModeComboBox" Grid.Column="2" Width="170" MinHeight="32"
+                              VerticalAlignment="Center" AutomationProperties.Name="Tabs">
+                        <ComboBoxItem Content="Document tabs" />
+                        <ComboBoxItem Content="Folder tabs" />
+                    </ComboBox>
+                </Grid>
+            </Border>
+
+            <!-- Editor -->
+            <TextBlock Text="Editor" Style="{StaticResource SectionLabelStyle}" Margin="2,24,0,8" />
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE8D2;" Style="{StaticResource RowIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="Word wrap by default" Style="{StaticResource RowTitleStyle}" />
+                        <TextBlock Style="{StaticResource RowDescriptionStyle}"
+                                   Text="For Markdown and text files. HTML always opens unwrapped, and you can change wrapping in each editor." />
+                    </StackPanel>
+                    <CheckBox x:Name="DefaultWordWrapCheckBox" Grid.Column="2" VerticalAlignment="Center"
+                              Style="{StaticResource ToggleSwitchStyle}"
+                              AutomationProperties.Name="Word wrap by default" />
+                </Grid>
+            </Border>
+
+            <!-- Excluded folders -->
+            <TextBlock Text="File tree and search" Style="{StaticResource SectionLabelStyle}" Margin="2,24,0,8" />
+            <Border Style="{StaticResource CardStyle}" Padding="0">
+                <StackPanel>
+                    <Grid Margin="16,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xED1A;" Style="{StaticResource RowIconStyle}" VerticalAlignment="Top" Margin="2,2,16,0" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Excluded folders" Style="{StaticResource RowTitleStyle}" />
+                            <TextBlock Style="{StaticResource RowDescriptionStyle}"
+                                       Text="Folders with these names are hidden at every level, whatever their capitalization." />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="52,12,16,16">
+                        <StackPanel>
+                            <ItemsControl x:Name="ExcludedFoldersList" AutomationProperties.Name="Excluded folders"
+                                          Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,6,6" Padding="10,0" Height="28" CornerRadius="14"
+                                                Background="{DynamicResource ChipBackground}" BorderBrush="{DynamicResource ChipBorderBrush}" BorderThickness="1">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding}" FontSize="13" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                                                <Button Style="{StaticResource ChipRemoveButtonStyle}"
+                                                        Tag="{Binding}" Click="RemoveFolder_Click"
+                                                        ToolTip="Remove"
+                                                        AutomationProperties.Name="{Binding StringFormat=Remove {0}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock x:Name="EmptyFoldersText" Text="No folders are excluded."
+                                       FontSize="13" Foreground="{DynamicResource MutedTextBrush}"
+                                       Margin="0,0,0,8" Visibility="Collapsed" />
+
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="FolderNameTextBox" MinHeight="32" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="Folder name to exclude"
+                                         PreviewKeyDown="FolderNameTextBox_PreviewKeyDown"
+                                         TextChanged="FolderNameTextBox_TextChanged" />
+                                <TextBlock x:Name="FolderNamePlaceholder" Text="Add a folder name, such as node_modules"
+                                           IsHitTestVisible="False" Margin="12,0,0,0" VerticalAlignment="Center"
+                                           FontSize="13.5" Foreground="{DynamicResource FaintTextBrush}" />
+                                <Button x:Name="AddFolderButton" Grid.Column="1" Content="Add" Margin="8,0,0,0"
+                                        MinWidth="72" IsEnabled="False"
+                                        Style="{StaticResource FooterButtonStyle}" Click="AddFolder_Click" />
+                            </Grid>
+                            <TextBlock x:Name="ValidationText" Foreground="{DynamicResource ErrorTextBrush}" FontSize="12.5"
+                                       TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
         </StackPanel>
-        <TextBlock Grid.Row="1" Text="Excluded folders" FontSize="18"
-                   FontWeight="SemiBold" Margin="0,24,0,8" />
-        <TextBlock Grid.Row="2" Foreground="#5F6368" TextWrapping="Wrap" Margin="0,0,0,12"
-                   Text="Folder names such as bin or obj are ignored at every level, regardless of capitalization. Their files and any empty parent folders are hidden from the file tree and search." />
-        <Grid Grid.Row="3" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBox x:Name="FolderNameTextBox" MinHeight="32" VerticalContentAlignment="Center"
-                     AutomationProperties.Name="Excluded folder name"
-                     ToolTip="Enter a folder name, such as bin or obj"
-                     PreviewKeyDown="FolderNameTextBox_PreviewKeyDown" />
-            <Button Grid.Column="1" Content="Add" MinWidth="80" Margin="8,0,0,0" Click="AddFolder_Click" />
-        </Grid>
-        <ListBox x:Name="ExcludedFoldersList" Grid.Row="4" MinHeight="90"
-                 AutomationProperties.Name="Excluded folders" SelectionMode="Extended"
-                 SelectionChanged="ExcludedFoldersList_SelectionChanged" />
-        <Grid Grid.Row="5" Margin="0,8,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="ValidationText" Foreground="#B42318" TextWrapping="Wrap" Margin="0,0,12,0" />
-            <Button x:Name="RemoveFolderButton" Grid.Column="1" Content="Remove selected"
-                    MinHeight="32" Padding="12,0" IsEnabled="False" Click="RemoveFolder_Click" />
-        </Grid>
-        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
-            <Button Content="Cancel" IsCancel="True" MinWidth="90" Height="34" />
-            <Button Content="Save" IsDefault="True" MinWidth="90" Height="34"
-                    Margin="8,0,0,0" Click="Save_Click" />
-        </StackPanel>
+
+        <Border Grid.Row="1" Background="{DynamicResource DialogFooterBackground}" BorderBrush="{DynamicResource DialogFooterBorderBrush}" BorderThickness="0,1,0,0" Padding="24,16">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <!-- Windows order: the confirming button first, Cancel last. -->
+                <Button Content="OK" IsDefault="True"
+                        Style="{StaticResource AccentButtonStyle}" Click="Ok_Click" />
+                <Button Content="Cancel" IsCancel="True" Margin="8,0,0,0" Style="{StaticResource FooterButtonStyle}" />
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

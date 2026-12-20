@@ -109,6 +109,18 @@ public sealed class OpenDocument : INotifyPropertyChanged
         return true;
     }
 
+    /// <summary>Records the current text as saved without leaving the editor.</summary>
+    public void MarkSaved()
+    {
+        if (!IsEditor || !IsDirty)
+        {
+            return;
+        }
+
+        _savedContent = _content;
+        OnPropertyChanged(nameof(IsDirty));
+        OnPropertyChanged(nameof(DisplayTitle));
+    }
     public void AcceptEdit()
     {
         if (!IsEditor)

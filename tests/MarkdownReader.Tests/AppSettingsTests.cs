@@ -21,6 +21,27 @@ public sealed class AppSettingsTests
     }
 
     [TestMethod]
+    public void ThemeDefaultsToSystemAndRoundTrips()
+    {
+        Assert.AreEqual(AppTheme.System, new AppSettings().Theme);
+        Assert.AreEqual(AppTheme.System, JsonSerializer.Deserialize<AppSettings>("{\"EditorWordWrap\":true}")!.Theme);
+
+        var restored = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(new AppSettings { Theme = AppTheme.Dark }))!;
+        Assert.AreEqual(AppTheme.Dark, restored.Theme);
+
+        var path = Path.Combine(Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, "{\"Theme\":42}");
+            Assert.AreEqual(AppTheme.System, AppSettings.Load(path).Theme);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
     public void ExclusionNamesAreTrimmedDeduplicatedAndValidated()
     {
         CollectionAssert.AreEqual(new[] { "bin", "obj" },

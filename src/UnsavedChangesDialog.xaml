@@ -8,7 +8,7 @@
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         UseLayoutRounding="True"
-        Background="#F7F7F7"
+        Background="{DynamicResource DialogBackground}"
         FontFamily="Segoe UI"
         FontSize="14">
     <Window.Resources>
@@ -17,10 +17,10 @@
             <Setter Property="Height" Value="36" />
             <Setter Property="Margin" Value="8,0,0,0" />
             <Setter Property="Padding" Value="16,0" />
-            <Setter Property="Background" Value="#FBFBFB" />
-            <Setter Property="BorderBrush" Value="#C7C7C7" />
+            <Setter Property="Background" Value="{DynamicResource ControlBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="#1F1F1F" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
@@ -37,18 +37,18 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#F0F0F0" />
-                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#B8B8B8" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlHoverBackground}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource ControlStrongBorderBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#E5E5E5" />
-                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#AFAFAF" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlPressedBackground}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource ControlStrongBorderBrush}" />
                             </Trigger>
                             <Trigger Property="IsDefaulted" Value="True">
-                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#7A7A7A" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FaintTextBrush}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#505050" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource MutedTextBrush}" />
                                 <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -61,7 +61,7 @@
         </Style>
     </Window.Resources>
 
-    <Border Padding="28,24,28,24" Background="#F7F7F7">
+    <Border Padding="28,24,28,24" Background="{DynamicResource DialogBackground}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -72,12 +72,12 @@
             <TextBlock x:Name="HeadingText"
                        FontSize="20"
                        FontWeight="SemiBold"
-                       Foreground="#1F1F1F" />
+                       Foreground="{DynamicResource PrimaryTextBrush}" />
 
             <TextBlock x:Name="MessageText"
                        Grid.Row="1"
                        Margin="0,12,0,0"
-                       Foreground="#424242"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
                        LineHeight="21"
                        TextWrapping="Wrap" />
 
@@ -85,16 +85,17 @@
                         Margin="0,28,0,0"
                         HorizontalAlignment="Right"
                         Orientation="Horizontal">
-                <Button x:Name="CancelButton"
-                        Content="Cancel"
-                        IsCancel="True"
-                        Style="{StaticResource DialogButtonStyle}" />
+                <!-- Windows order: the actions first, Cancel last. -->
+                <Button x:Name="SaveButton" Content="Save" Visibility="Collapsed"
+                        Style="{StaticResource DialogButtonStyle}" Click="SaveButton_Click" />
                 <Button x:Name="DiscardButton"
                         Content="Discard changes"
                         Style="{StaticResource DialogButtonStyle}"
                         Click="DiscardButton_Click" />
-                <Button x:Name="SaveButton" Content="Save" Visibility="Collapsed"
-                        Style="{StaticResource DialogButtonStyle}" Click="SaveButton_Click" />
+                <Button x:Name="CancelButton"
+                        Content="Cancel"
+                        IsCancel="True"
+                        Style="{StaticResource DialogButtonStyle}" />
             </StackPanel>
         </Grid>
     </Border>

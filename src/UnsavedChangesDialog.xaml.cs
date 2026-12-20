@@ -25,7 +25,11 @@ public partial class UnsavedChangesDialog : Window
             HeadingText.Text = "Save unsaved changes?";
             MessageText.Text = $"Save changes to {documentTitle} before continuing?";
             CancelButton.Content = "Cancel";
+            // The standard Windows wording for this choice.
+            DiscardButton.Content = "Don't save";
             SaveButton.Visibility = Visibility.Visible;
+            SaveButton.IsDefault = true;
+            CancelButton.IsDefault = false;
         }
     }
 

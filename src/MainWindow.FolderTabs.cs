@@ -13,6 +13,8 @@ namespace MarkdownReader;
 public partial class MainWindow
 {
     private FolderTab? _activeFolderTab;
+    /// <summary>The active folder tab or, while the welcome page covers the open tabs, the one it was opened from.</summary>
+    private FolderTab? _lastFolderTab;
     private FolderTabState _documentFolderState = new();
     private bool _restoreSession;
     private double _searchPaneWidth = 400;
@@ -27,16 +29,17 @@ public partial class MainWindow
     public Visibility FolderTabsVisibility => IsFolderTabMode ? Visibility.Visible : Visibility.Collapsed;
     public Visibility DocumentTabsVisibility => !IsSingleDocumentMode && !IsFolderTabMode ? Visibility.Visible : Visibility.Collapsed;
     public Visibility DocumentTitleVisibility => IsSingleDocumentMode || IsFolderTabMode ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility EmptyFolderVisibility => IsFolderTabMode && _activeFolderTab is null ? Visibility.Visible : Visibility.Collapsed;
     public bool CanGoBack => IsFolderTabMode && _activeFolderTab?.State.History.CanGoBack == true;
     public bool CanGoForward => IsFolderTabMode && _activeFolderTab?.State.History.CanGoForward == true;
 
     private void NotifyNavigationMode()
     {
         foreach (var name in new[] { nameof(IsFolderTabMode), nameof(FolderTabsVisibility), nameof(DocumentTabsVisibility),
-            nameof(DocumentTitleVisibility), nameof(EmptyFolderVisibility), nameof(TabArrowWidth), nameof(DocumentMenuToolTip),
-            nameof(CanGoBack), nameof(CanGoForward), nameof(PreviewVisibility), nameof(EditorVisibility) })
+            nameof(DocumentTitleVisibility), nameof(TabArrowWidth), nameof(DocumentMenuToolTip),
+            nameof(CanGoBack), nameof(CanGoForward), nameof(PreviewVisibility), nameof(EditorVisibility),
+            nameof(TitleBarDocumentTabsVisibility), nameof(TitleBarAppNameVisibility) })
             OnPropertyChanged(name);
+        NotifyDocumentChrome();
     }
 
     private static IEnumerable<FileSystemItem> FlattenTree(IEnumerable<FileSystemItem> items)
@@ -66,8 +69,8 @@ public partial class MainWindow
         state.ActiveDocumentPath = _activeDocument is { IsSample: false } document ? document.FullPath : null;
         state.SearchQuery = SearchQuery;
         state.IsSearchVisible = IsSearchVisible;
-        state.SelectedSearchFile = _selectedSearchHit?.FilePath;
-        state.SelectedSearchMatch = _selectedSearchHit?.MatchIndex ?? 0;
+        state.SelectedSearchFile = SelectedSearchHit?.FilePath;
+        state.SelectedSearchMatch = SelectedSearchHit?.MatchIndex ?? 0;
         state.ExpandedFolders = FlattenTree(RootItems).Where(item => item.IsDirectory && item.IsExpanded)
             .Select(item => item.FullPath).ToList();
         state.HasTreeState = true;
@@ -111,7 +114,8 @@ public partial class MainWindow
             {
                 var document = new OpenDocument(saved.Path, Path.GetFileName(saved.Path), File.ReadAllText(saved.Path),
                     SupportedFileTypes.GetKind(saved.Path)) { ViewState = saved };
-                if (saved.IsEditor) document.BeginEdit(saved.WordWrap);
+                // A restored session always opens documents for reading, never in the editor.
+                saved.IsEditor = false;
                 documents.Add(document);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
@@ -141,7 +145,6 @@ public partial class MainWindow
             ?? OpenDocuments.FirstOrDefault();
         if (active is not null) ActivateDocument(active);
         else if (MarkdownFileTreeBuilder.SelectInitialFile(_rootPath, files) is { } initial) OpenFile(initial);
-        else if (IsFolderTabMode) ShowEmptyPreview();
         else OpenSampleDocument();
 
         if (state.HasTreeState)
@@ -166,7 +169,7 @@ public partial class MainWindow
         await RunSearchAsync(query);
         if (version != _workspaceVersion || SearchQuery != query
             || !ReferenceEquals(state, _activeFolderTab?.State ?? _documentFolderState) || _isClosed) return;
-        _selectedSearchHit = SearchGroups.SelectMany(group => group.Hits).FirstOrDefault(hit =>
+        SelectedSearchHit = SearchGroups.SelectMany(group => group.Hits).FirstOrDefault(hit =>
             PathUtilities.SamePath(hit.FilePath, state.SelectedSearchFile) && hit.MatchIndex == state.SelectedSearchMatch);
         // Restore highlighting without jumping away from the saved document scroll position.
         await UpdatePreviewSearchHighlightsAsync(scrollToHit: false);
@@ -216,7 +219,7 @@ public partial class MainWindow
         _settings.Session = new ReaderSession
         {
             Tabs = IsFolderTabMode ? FolderTabs.Select(tab => tab.State).ToList() : [_documentFolderState],
-            ActiveTabIndex = Math.Max(0, FolderTabs.IndexOf(_activeFolderTab!)),
+            ActiveTabIndex = Math.Max(0, FolderTabs.IndexOf(_activeFolderTab ?? _lastFolderTab!)),
             WindowWidth = bounds.Width,
             WindowHeight = bounds.Height,
             IsMaximized = WindowState == WindowState.Maximized
@@ -224,20 +227,27 @@ public partial class MainWindow
         _settings.Save();
     }
 
+    /// <summary>Opens the folder in a new tab, or switches to the tab that already has it open.</summary>
     private void AddFolderTab(string path)
     {
         if (!Directory.Exists(path)) return;
-        var tab = new FolderTab(new FolderTabState { RootPath = Path.GetFullPath(path) });
-        FolderTabs.Add(tab);
+        path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        var tab = FolderTabs.FirstOrDefault(open =>
+            PathUtilities.SamePath(Path.TrimEndingDirectorySeparator(open.RootPath), path));
+        if (tab is null)
+        {
+            tab = new FolderTab(new FolderTabState { RootPath = path });
+            FolderTabs.Add(tab);
+        }
         ActivateFolderTab(tab);
-        SaveLastOpenedFolder(path);
+        SaveLastOpenedFolder(tab.RootPath);
     }
 
     private void ActivateFolderTab(FolderTab tab, bool captureCurrent = true)
     {
         if (ReferenceEquals(tab, _activeFolderTab)) return;
         if (captureCurrent && _activeFolderTab is not null) CaptureWorkspace();
-        _activeFolderTab = tab;
+        _activeFolderTab = _lastFolderTab = tab;
         foreach (var item in FolderTabs) item.IsActive = ReferenceEquals(item, tab);
         RestoreWorkspace(tab.State, tab.Documents.ToList());
     }
@@ -263,7 +273,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            System.Windows.MessageBox.Show(this, ex.Message, "Save failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageDialog.ShowError(this, "Couldn't save the file", "", ex.Message);
             return false;
         }
     }
@@ -282,20 +292,27 @@ public partial class MainWindow
         var index = FolderTabs.IndexOf(tab);
         if (index < 0) return;
         FolderTabs.Remove(tab);
+        if (ReferenceEquals(tab, _lastFolderTab))
+            _lastFolderTab = FolderTabs.ElementAtOrDefault(Math.Min(index, FolderTabs.Count - 1));
         if (!ReferenceEquals(tab, _activeFolderTab)) return;
         _activeFolderTab = null;
         if (FolderTabs.Count > 0) ActivateFolderTab(FolderTabs[Math.Min(index, FolderTabs.Count - 1)], captureCurrent: false);
         else ShowEmptyFolderScreen();
     }
 
-    private void ShowEmptyPreview()
+    /// <summary>Shows the welcome page to open another folder from; the open tabs stay and selecting one returns to it.</summary>
+    private void AddFolderTab_Click(object sender, RoutedEventArgs e)
     {
-        _previewNavigationId = 0;
-        MarkdownPreview.NavigateToString("<html><body></body></html>");
-        FileStatus = "No file selected";
-        NotifyNavigationMode();
+        if (_activeFolderTab is { } tab)
+        {
+            CaptureWorkspace();
+            tab.IsActive = false;
+            _activeFolderTab = null;
+        }
+        ShowEmptyFolderScreen();
     }
 
+    /// <summary>No folder tab is active: the welcome page offers to open a folder or a file.</summary>
     private void ShowEmptyFolderScreen()
     {
         _workspaceVersion++;
@@ -307,7 +324,8 @@ public partial class MainWindow
         SearchQuery = "";
         IsSearchVisible = false;
         Title = "Simple Markdown Viewer";
-        ShowEmptyPreview();
+        OpenSampleDocument();
+        NotifyNavigationMode();
     }
 
     private bool ChangeFolderViewMode(FolderViewMode mode)
@@ -326,6 +344,9 @@ public partial class MainWindow
             }
             return true;
         }
+        // From the welcome page, the tab it was opened from is the one to keep.
+        if (_activeFolderTab is null && _lastFolderTab is { } last && FolderTabs.Contains(last))
+            ActivateFolderTab(last, captureCurrent: false);
         CaptureWorkspace();
         var closing = IsFolderTabMode
             ? FolderTabs.Where(tab => !ReferenceEquals(tab, _activeFolderTab)).SelectMany(tab => tab.Documents)
@@ -341,6 +362,8 @@ public partial class MainWindow
         if (mode == FolderViewMode.FolderTabs && Directory.Exists(state.RootPath))
         {
             var tab = new FolderTab(state) { Documents = documents };
+            // The tab owns this state now; with no tab active, the window captures into a separate one.
+            _documentFolderState = new FolderTabState();
             if (current is { IsSample: false }) state.History.Visit(current.FullPath);
             FolderTabs.Add(tab);
             ActivateFolderTab(tab, captureCurrent: false);
@@ -395,7 +418,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            System.Windows.MessageBox.Show(this, $"Could not open {path}\n\n{ex.Message}", "Open failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageDialog.ShowError(this, "Couldn't open the file", path, ex.Message);
             if (_activeDocument is { } current) SynchronizeTreeSelection(current);
             return false;
         }
@@ -409,7 +432,7 @@ public partial class MainWindow
         if (index < 0) return;
         if (NavigateFolderDocument(tab.State.History.Entries[index].Path, index))
         {
-            _selectedSearchHit = null;
+            SelectedSearchHit = null;
             _ = UpdatePreviewSearchHighlightsAsync(scrollToHit: false);
         }
     }
@@ -430,6 +453,7 @@ public partial class MainWindow
                 editor.CaretIndex = Math.Clamp(caret, 0, editor.Text.Length);
                 editor.ScrollToVerticalOffset(offset);
                 editor.Focus();
+                if (ReferenceEquals(document, _activeDocument)) UpdateEditorCaretPosition(editor);
             }
             _restoringEditors.Remove(editor);
         }), System.Windows.Threading.DispatcherPriority.Loaded);
@@ -438,7 +462,16 @@ public partial class MainWindow
     private void EditorSelectionChanged(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.TextBox { IsVisible: true, DataContext: OpenDocument document } editor
-            && !_restoringEditors.Contains(editor)) document.ViewState.CaretIndex = editor.CaretIndex;
+            && !_restoringEditors.Contains(editor))
+        {
+            document.ViewState.CaretIndex = editor.CaretIndex;
+        }
+
+        if (sender is System.Windows.Controls.TextBox { IsVisible: true, DataContext: OpenDocument active } activeEditor
+            && ReferenceEquals(active, _activeDocument))
+        {
+            UpdateEditorCaretPosition(activeEditor);
+        }
     }
 
     private void EditorScrollChanged(object sender, ScrollChangedEventArgs e)

@@ -30,6 +30,13 @@
                 color: inherit;
                 text-decoration: underline 2px #9a5b00;
             }
+
+            @media (prefers-color-scheme: dark) {
+                ::highlight(${resultsName}),
+                ::highlight(${selectionName}) {
+                    color: #1b1b1f;
+                }
+            }
         `;
         (document.head ?? document.documentElement).append(style);
     }

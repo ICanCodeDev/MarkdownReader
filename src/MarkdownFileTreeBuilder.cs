@@ -24,7 +24,9 @@ public static class MarkdownFileTreeBuilder
                 ".text" => 3,
                 ".html" => 4,
                 ".htm" => 5,
-                _ => 6
+                ".mmd" => 6,
+                ".mermaid" => 7,
+                _ => 8
             })
             .FirstOrDefault();
     }

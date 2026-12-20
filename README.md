@@ -19,8 +19,11 @@ from the GitHub releases page.
 
 - **Browse documentation:** navigate folders on the left and read the selected
   document in the center, with Markdown formatting and Mermaid diagrams rendered.
-- **Search a collection:** show the search pane with `Ctrl+F` to find text in
-  supported files. Results appear on the right, grouped by file.
+- **Search a collection:** show the search pane with `Ctrl+Shift+F` (or the search
+  button in the folder pane) to find text in supported files. Results appear on the
+  right, grouped by file.
+- **Find in the open file:** press `Ctrl+F` to find text in the current document,
+  and `Ctrl+H` while editing to replace it.
 - **Keep several documents or folders open:** choose tabs for individual documents
   or separate folder workspaces, each with its own search and navigation history.
 - **Make changes in place:** press `Ctrl+E` to edit a document with line numbers,
@@ -39,6 +42,9 @@ When a folder is open, the folder tree sits on the left, the document preview in
 the center, and the optional search pane on the right. Opening a single file hides
 the folder tree and limits search to that document.
 
+The welcome page lists the last seven folders and individual files you opened under
+**Start → Recent**. Items that no longer exist are removed before the page shows.
+
 Choose a tab layout under **Settings → Folder navigation**:
 
 | Mode | How it works |
@@ -56,8 +62,9 @@ tabs reload their tree when selected. Open editors retain their unsaved changes.
 
 In folder-tab mode:
 
-- Use **+** or **Open Folder** to add a folder tab. The same folder can be opened
-  more than once, with independent documents, searches, and navigation histories.
+- Use **+** to show the welcome page and open another folder from there, or select a
+  tab to go back to it. **Open folder…** in the **Open folders** menu also adds a tab.
+  Opening a folder that is already open switches to its tab.
 - Use **Back / Forward**, `Alt+Left / Alt+Right`, or the mouse's Back / Forward
   buttons to revisit documents. A new navigation after going back replaces the
   forward history. Missing files are skipped when navigating history.
@@ -66,7 +73,7 @@ In folder-tab mode:
   for unsaved changes, including those in inactive tabs.
 - Links to supported documents outside the tab's root folder open a separate
   single-document window. **Open File** also opens a separate single-document window.
-- Closing the last folder tab leaves an **Open Folder** screen.
+- Closing the last folder tab leaves the welcome page.
 
 Changing the navigation setting applies immediately to the current window and
 keeps its active folder and document. Switching from folder tabs to document tabs
@@ -88,6 +95,7 @@ or discarded at exit and are never stored in settings.
 - Markdown: `.md`, `.markdown`
 - Text: `.txt`, `.text`
 - HTML: `.html`, `.htm`
+- Mermaid: `.mmd`, `.mermaid` (the whole file is one diagram)
 
 Markdown previews render Mermaid diagrams in fenced `mermaid` code blocks:
 
@@ -104,6 +112,11 @@ replace its current document; links outside that folder open a separate
 single-document window. In single-document mode, links to supported documents
 replace the current document. Relative links are supported in Markdown previews
 and HTML documents.
+
+In Markdown previews, links to local images open the image over the document. Click
+the image or **Actual size** to see it at full size, and press `Esc`, click outside
+the image, or choose **Close** to return to the document. Links to images on the web
+open in the default browser.
 
 ## Requirements
 
@@ -131,7 +144,7 @@ In document-tab mode, **Open File** switches the current window to single-docume
 file. **Open Folder** switches it to the normal folder view. Closing other documents
 prompts before discarding unsaved changes.
 
-In single-document mode, **See in Folder** opens the current file's containing
+In single-document mode, **Open containing folder** opens the current file's containing
 folder in the same window and selects the file in the tree. The current document,
 including any unsaved edits, is preserved. Folder exclusions still apply.
 
@@ -144,14 +157,30 @@ alphabetically. Matching ignores case. For the same name, Markdown is preferred
 over text, then HTML (`.md` before `.txt` before `.html`; their supported aliases
 are also recognized).
 
-Press `Ctrl+F` to show or hide search.
+Press `Ctrl+Shift+F` to show or hide search across the folder.
+
+Press `Ctrl+F`, or click the search button in the document header, to find in the open file.
+When reading, it searches the page as shown, so `bold` finds **bold** even though the file says
+`**bold**`. When editing, it searches the raw text, and the arrow at the left of the find bar (or
+`Ctrl+H`) shows **Replace** and **Replace all**; both can be undone with `Ctrl+Z`. Use `Enter` and
+`Shift+Enter` (or `F3` and `Shift+F3`) to move between matches, **Aa** (`Alt+C`) to match case,
+**ab** (`Alt+W`) to match whole words, and `Esc` to close. Switching to another document, or between
+reading and editing, closes the find bar.
 Press `Ctrl+F4` to close the current tab (or the window in single-document mode),
 with a prompt if it has unsaved changes.
 
-The **Open tabs** menu starts with **Open Folder...** and **Open File...**, followed
-by a separator and the list of open tabs.
-In single-document mode, this becomes the **Open** menu with **Open Folder**,
-**Open File**, and **See in Folder**.
+The **Open tabs** menu lists the open tabs first, then a separator, then
+**Open file…** and **Open folder…**.
+In single-document mode, this becomes the **Open** menu with **Open file…**,
+**Open folder…**, and **Open containing folder**.
+
+Right-clicking a file in the tree offers **Edit** and **Open in new window** (a separate
+single-document window, as when opening the file from File Explorer), then **Show in File Explorer**,
+**Copy path (markdown)**, and **Copy path**, then **New file…**, and finally **Rename…** and **Delete**.
+**Copy path (markdown)** copies the path as inline code, such as `` `./_plans/My Notes.md` ``. The path
+starts at the root of the Git repository containing the open folder, or at the open folder itself when
+it isn't in a repository. It appears only for files inside the open folder. Right-clicking
+a folder offers **New file…**, **Show in File Explorer**, and **Copy path**.
 
 Click the **Edit** pencil icon immediately after the **Open tabs** button, or press
 `Ctrl+E`, to edit the active file in place.
@@ -213,7 +242,7 @@ Install current-user Explorer context menu entries:
 .\scripts\Install-ExplorerContextMenu.ps1
 ```
 
-This adds entries for folder right-click, folder background right-click, drive right-click, and markdown file right-click (`.md` / `.markdown`). Remove them with:
+This adds entries for folder right-click, folder background right-click, drive right-click, and file right-click for Markdown and Mermaid files (`.md` / `.markdown` / `.mmd` / `.mermaid`). Remove them with:
 
 ```powershell
 .\scripts\Uninstall-ExplorerContextMenu.ps1

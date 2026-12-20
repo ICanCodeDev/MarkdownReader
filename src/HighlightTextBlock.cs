@@ -7,6 +7,15 @@ namespace MarkdownReader;
 
 public sealed class HighlightTextBlock : TextBlock
 {
+    private static readonly Media.Brush MatchBackground = CreateMatchBackground();
+
+    private static Media.Brush CreateMatchBackground()
+    {
+        var brush = new Media.SolidColorBrush(Media.Color.FromArgb(0x52, 0xF5, 0xB4, 0x28));
+        brush.Freeze();
+        return brush;
+    }
+
     public static readonly DependencyProperty FullTextProperty =
         DependencyProperty.Register(
             nameof(FullText),
@@ -67,7 +76,8 @@ public sealed class HighlightTextBlock : TextBlock
 
             Inlines.Add(new Run(FullText.Substring(index, Highlight.Length))
             {
-                Background = new Media.SolidColorBrush(Media.Color.FromRgb(255, 225, 131))
+                Background = MatchBackground,
+                FontWeight = FontWeights.SemiBold
             });
 
             current = index + Highlight.Length;

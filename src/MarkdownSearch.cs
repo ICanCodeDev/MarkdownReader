@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace MarkdownReader;
 
@@ -159,31 +160,66 @@ public static class MarkdownSearch
         }
     }
 
-    private static string CreateSnippet(string line, string query, StringComparison comparison)
+    private const int SnippetLeadLength = 30;
+    private const int SnippetMaxLength = 160;
+
+    /// <summary>
+    /// Builds the text shown for a matching line: Markdown symbols removed, starting at a
+    /// whole word shortly before the first match, and cut at a word when it's long.
+    /// </summary>
+    public static string CreateSnippet(string line, string query, StringComparison comparison = StringComparison.CurrentCultureIgnoreCase)
     {
-        var trimmed = line.Trim();
-        if (trimmed.Length <= 100)
+        var plain = MarkdownToPlainText(line);
+        // Searching for Markdown syntax itself (such as "**") must still show the match.
+        var text = plain.Contains(query, comparison) ? plain : CollapseWhitespace(line);
+
+        var index = Math.Max(0, text.IndexOf(query, comparison));
+        var start = 0;
+        if (index > SnippetLeadLength)
         {
-            return trimmed;
+            start = index - SnippetLeadLength;
+            var wordStart = text.IndexOf(' ', start);
+            start = wordStart >= 0 && wordStart < index ? wordStart + 1 : start;
         }
 
-        var index = trimmed.IndexOf(query, comparison);
-        var start = Math.Max(0, index - 36);
-        var length = Math.Min(trimmed.Length - start, 96);
-        var snippet = trimmed.Substring(start, length).Trim();
-
-        if (start > 0)
+        var end = text.Length;
+        if (end - start > SnippetMaxLength)
         {
-            snippet = "..." + snippet;
+            end = start + SnippetMaxLength;
+            var searchLength = end - Math.Max(start, index + query.Length);
+            var wordEnd = searchLength > 0 ? text.LastIndexOf(' ', end - 1, searchLength) : -1;
+            if (wordEnd > index + query.Length) end = wordEnd;
         }
 
-        if (start + length < trimmed.Length)
-        {
-            snippet += "...";
-        }
-
+        var snippet = text[start..end].Trim();
+        if (start > 0) snippet = "…" + snippet;
+        if (end < text.Length) snippet += "…";
         return snippet;
     }
+
+    /// <summary>Removes common Markdown syntax from a single line so it reads as plain text.</summary>
+    public static string MarkdownToPlainText(string line)
+    {
+        var text = line.Trim();
+        text = Regex.Replace(text, @"^(>\s?)+", "");
+        text = Regex.Replace(text, @"^#{1,6}\s+", "");
+        text = Regex.Replace(text, @"^([-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?", "");
+        if (text.StartsWith('|'))
+        {
+            text = string.Join("  ·  ", text.Trim('|').Split('|').Select(cell => cell.Trim()).Where(cell => cell.Length > 0));
+        }
+
+        text = Regex.Replace(text, @"!\[([^\]]*)\]\([^)]*\)", "$1");
+        text = Regex.Replace(text, @"\[([^\]]+)\]\([^)]*\)", "$1");
+        text = Regex.Replace(text, @"`+([^`]+?)`+", "$1");
+        text = Regex.Replace(text, @"(\*\*|__)(\S(?:.*?\S)?)\1", "$2");
+        text = Regex.Replace(text, @"(?<![\w*])\*(\S(?:.*?\S)?)\*(?![\w*])", "$1");
+        text = Regex.Replace(text, @"(?<!\w)_(\S(?:.*?\S)?)_(?!\w)", "$1");
+        text = Regex.Replace(text, @"~~(\S(?:.*?\S)?)~~", "$1");
+        return CollapseWhitespace(text);
+    }
+
+    private static string CollapseWhitespace(string text) => Regex.Replace(text.Trim(), @"\s+", " ");
 
     private static int CountMatches(string text, string query, StringComparison comparison)
     {

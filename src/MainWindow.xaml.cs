@@ -40,7 +40,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool _isClosed;
     private GridLength _folderPaneWidth = new(365);
     private OpenDocument? _activeDocument;
-    private SearchHit? _selectedSearchHit;
+    private IReadOnlyList<RecentItem> _welcomeRecentItems = [];
+    private SearchHit? _selectedSearchHitValue;
+
+    /// <summary>The search result the preview is scrolled to; marked in the search pane.</summary>
+    private SearchHit? SelectedSearchHit
+    {
+        get => _selectedSearchHitValue;
+        set
+        {
+            if (ReferenceEquals(_selectedSearchHitValue, value)) return;
+            if (_selectedSearchHitValue is { } previous) previous.IsSelected = false;
+            _selectedSearchHitValue = value;
+            if (value is not null) value.IsSelected = true;
+        }
+    }
 
     public MainWindow(string? startPath, AppSettings? settings = null)
     {
@@ -48,6 +62,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         InitializeComponent();
         DataContext = this;
         ApplySearchColumnWidths();
+        StateChanged += (_, _) => UpdatePreviewResizeMargin();
+        UpdatePreviewResizeMargin();
 
         _searchDebounceTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
         {
@@ -61,6 +77,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Loaded += Window_Loaded;
         Closing += Window_Closing;
         Closed += Window_Closed;
+        ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
+        ApplyPreviewColorScheme();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -95,7 +113,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public string FileStatus
     {
         get => _fileStatus;
-        private set => SetField(ref _fileStatus, value);
+        private set
+        {
+            SetField(ref _fileStatus, value);
+            NotifyDocumentChrome();
+        }
     }
 
     public bool HasFiles
@@ -154,7 +176,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public Visibility SingleDocumentVisibility => IsSingleDocumentMode ? Visibility.Visible : Visibility.Collapsed;
     public GridLength TabArrowWidth => new(IsSingleDocumentMode || IsFolderTabMode ? 0 : 36);
     public string DocumentMenuToolTip => IsSingleDocumentMode ? "Open" : IsFolderTabMode ? "Open folders" : "Open tabs";
-    public Visibility PreviewVisibility => _activeDocument is { IsEditor: true } || (IsFolderTabMode && _activeFolderTab is null)
+    public Visibility PreviewVisibility => _activeDocument is { IsEditor: true }
         ? Visibility.Collapsed
         : Visibility.Visible;
     public Visibility EditorVisibility => _activeDocument is { IsEditor: true }
@@ -194,7 +216,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (IsSingleDocumentMode)
         {
-            OpenFile(_startPath);
+            OpenIndividualFile(_startPath);
         }
         else
         {
@@ -205,6 +227,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void Window_Closed(object? sender, EventArgs e)
     {
         _isClosed = true;
+        ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
         _windowSource?.RemoveHook(BrowserAppCommand);
         if (_activeDocument is { } document)
         {
@@ -221,10 +244,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var assetDirectory = Path.Combine(AppContext.BaseDirectory, "Assets");
         var searchHighlightsPath = Path.Combine(assetDirectory, "Preview", "search-highlights.js");
+        var findInPagePath = Path.Combine(assetDirectory, "Preview", "find-in-page.js");
         if (!File.Exists(Path.Combine(assetDirectory, "Mermaid", "mermaid.min.js"))
             || !File.Exists(Path.Combine(assetDirectory, "Mermaid", "mermaid-bootstrap.js"))
             || !File.Exists(Path.Combine(assetDirectory, "Preview", "markdown-links.js"))
-            || !File.Exists(searchHighlightsPath))
+            || !File.Exists(Path.Combine(assetDirectory, "Preview", "image-viewer.js"))
+            || !File.Exists(searchHighlightsPath)
+            || !File.Exists(findInPagePath))
         {
             throw new FileNotFoundException("The bundled document preview assets are missing.");
         }
@@ -243,10 +269,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             CoreWebView2HostResourceAccessKind.DenyCors);
         await MarkdownPreview.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
             await File.ReadAllTextAsync(searchHighlightsPath));
+        await MarkdownPreview.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
+            await File.ReadAllTextAsync(findInPagePath));
+        MarkdownPreview.CoreWebView2.AddWebResourceRequestedFilter(
+            $"https://{MarkdownRenderer.LocalImageHost}/*",
+            CoreWebView2WebResourceContext.All);
+        MarkdownPreview.CoreWebView2.WebResourceRequested += MarkdownPreview_WebResourceRequested;
         MarkdownPreview.CoreWebView2.WebMessageReceived += MarkdownPreview_WebMessageReceived;
         MarkdownPreview.CoreWebView2.NewWindowRequested += MarkdownPreview_NewWindowRequested;
         MarkdownPreview.CoreWebView2.NavigationCompleted += MarkdownPreview_NavigationCompleted;
         MarkdownPreview.CoreWebView2.Settings.AreDefaultScriptDialogsEnabled = false;
+        ApplyPreviewColorScheme();
     }
 
     private static string ResolveStartPath(string? startPath, AppSettings settings)
@@ -312,7 +345,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else
         {
             OpenSampleDocument();
-            FileStatus = HasFiles ? "Welcome.md (Markdown)" : "No files";
+            FileStatus = HasFiles ? "Welcome" : "No files";
         }
 
         return true;
@@ -338,7 +371,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (IsFolderTabMode)
         {
-            if (NavigateFolderDocument(item.FullPath)) _selectedSearchHit = null;
+            if (NavigateFolderDocument(item.FullPath)) SelectedSearchHit = null;
         }
         else OpenFile(item.FullPath);
     }
@@ -386,25 +419,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (sender is System.Windows.Controls.TextBox editor && editor.IsVisible)
         {
+            UpdateEditorCaretPosition(editor);
             RestoreEditorPosition(editor);
         }
     }
 
-    private void SaveEditor_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: OpenDocument document })
-        {
-            SaveEditor(document);
-        }
-    }
-
-    private void CloseEditor_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: OpenDocument document })
-        {
-            CloseEditor(document);
-        }
-    }
 
     private void ScrollTabsLeft_Click(object sender, RoutedEventArgs e)
     {
@@ -424,50 +443,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void TabOverflow_Click(object sender, RoutedEventArgs e)
     {
+        // The tab strip's overflow button: the open tabs first, then the commands for opening more.
         var menu = new System.Windows.Controls.ContextMenu();
-
-        var openFolderItem = new System.Windows.Controls.MenuItem
+        var iconFont = (System.Windows.Media.FontFamily)FindResource("IconFont");
+        TextBlock MenuIcon(string glyph, System.Windows.Media.Brush? foreground = null) => new()
         {
-            Header = "Open Folder...",
-            Icon = new TextBlock
-            {
-                Text = "\uE8B7",
-                FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"),
-                FontSize = 16
-            }
+            Text = glyph,
+            FontFamily = iconFont,
+            FontSize = 14,
+            Foreground = foreground ?? (System.Windows.Media.Brush)FindResource("PrimaryTextBrush")
         };
-        openFolderItem.Click += OpenFolder_Click;
-        menu.Items.Add(openFolderItem);
-
-        var openFileItem = new System.Windows.Controls.MenuItem
-        {
-            Header = "Open File...",
-            Icon = new TextBlock
-            {
-                Text = "\uE710",
-                FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"),
-                FontSize = 16
-            }
-        };
-        openFileItem.Click += OpenFile_Click;
-        menu.Items.Add(openFileItem);
-        menu.Items.Add(new System.Windows.Controls.Separator());
-        if (IsSingleDocumentMode)
-        {
-            var seeInFolderItem = new System.Windows.Controls.MenuItem
-            {
-                Header = "See in Folder",
-                IsEnabled = _activeDocument is { IsSample: false },
-                Icon = new TextBlock
-                {
-                    Text = "\uE8B7",
-                    FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"),
-                    FontSize = 16
-                }
-            };
-            seeInFolderItem.Click += SeeInFolder_Click;
-            menu.Items.Add(seeInFolderItem);
-        }
 
         if (IsFolderTabMode)
         {
@@ -475,38 +460,60 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 var folderItem = new System.Windows.Controls.MenuItem
                 {
-                    Header = tab.Title, ToolTip = tab.RootPath,
-                    FontWeight = tab.IsActive ? FontWeights.Bold : FontWeights.Normal
+                    Header = tab.Title.Replace("_", "__"), // A single "_" would be taken as an access key.
+                    ToolTip = tab.RootPath,
+                    Icon = MenuIcon("\uE8B7"),
+                    FontWeight = tab.IsActive ? FontWeights.SemiBold : FontWeights.Normal
                 };
                 folderItem.Click += (_, _) => ActivateFolderTab(tab);
                 menu.Items.Add(folderItem);
             }
         }
-        foreach (var document in IsSingleDocumentMode || IsFolderTabMode ? Enumerable.Empty<OpenDocument>() : OpenDocuments)
+        else if (!IsSingleDocumentMode)
         {
-            var menuItem = new System.Windows.Controls.MenuItem
+            foreach (var document in OpenDocuments)
             {
-                Header = document.DisplayTitle,
-                Icon = new TextBlock
+                var menuItem = new System.Windows.Controls.MenuItem
                 {
-                    Text = document.Glyph,
-                    FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"),
-                    Foreground = document.GlyphBrush
-                },
-                FontWeight = document.IsActive ? FontWeights.Bold : FontWeights.Normal,
-                Tag = document
-            };
-            menuItem.Click += OverflowTab_Click;
-            menu.Items.Add(menuItem);
+                    Header = document.DisplayTitle.Replace("_", "__"),
+                    Icon = MenuIcon(document.Glyph, document.GlyphBrush),
+                    FontWeight = document.IsActive ? FontWeights.SemiBold : FontWeights.Normal,
+                    Tag = document
+                };
+                menuItem.Click += OverflowTab_Click;
+                menu.Items.Add(menuItem);
+            }
+
+            if (OpenDocuments.Count == 0)
+            {
+                menu.Items.Add(new System.Windows.Controls.MenuItem { Header = "No open files", IsEnabled = false });
+            }
         }
 
-        if (!IsSingleDocumentMode && !IsFolderTabMode && OpenDocuments.Count == 0)
+        if (menu.Items.Count > 0)
         {
-            menu.Items.Add(new System.Windows.Controls.MenuItem
+            menu.Items.Add(new System.Windows.Controls.Separator());
+        }
+
+        var openFileItem = new System.Windows.Controls.MenuItem { Header = "Open file\u2026", Icon = MenuIcon("\uE8E5") };
+        openFileItem.Click += OpenFile_Click;
+        menu.Items.Add(openFileItem);
+
+        var openFolderItem = new System.Windows.Controls.MenuItem { Header = "Open folder\u2026", Icon = MenuIcon("\uE838") };
+        openFolderItem.Click += OpenFolder_Click;
+        menu.Items.Add(openFolderItem);
+
+        if (IsSingleDocumentMode)
+        {
+            // Opens the document's own folder in the app's folder view.
+            var containingFolderItem = new System.Windows.Controls.MenuItem
             {
-                Header = "No open files",
-                IsEnabled = false
-            });
+                Header = "Open containing folder",
+                IsEnabled = _activeDocument is { IsSample: false },
+                Icon = MenuIcon("\uE8DA")
+            };
+            containingFolderItem.Click += SeeInFolder_Click;
+            menu.Items.Add(containingFolderItem);
         }
 
         menu.PlacementTarget = TabOverflowButton;
@@ -539,6 +546,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             dialog.ExcludedFolders, StringComparer.OrdinalIgnoreCase);
         if (!ChangeFolderViewMode(dialog.FolderViewMode)) return;
         _settings.EditorWordWrap = dialog.DefaultWordWrap;
+        _settings.Theme = dialog.Theme;
+        ThemeManager.SetPreference(dialog.Theme);
         _settings.ExcludedFolders = dialog.ExcludedFolders.ToList();
         _settings.Save();
 
@@ -551,7 +560,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
 
             SearchGroups = [];
-            _selectedSearchHit = null;
+            SelectedSearchHit = null;
             _ = RunSearchAsync(SearchQuery);
             _ = UpdatePreviewSearchHighlightsAsync();
         }
@@ -598,7 +607,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             InitialDirectory = Directory.Exists(_rootPath) ? _rootPath : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-            Filter = "Supported files (*.md;*.markdown;*.txt;*.text;*.html;*.htm)|*.md;*.markdown;*.txt;*.text;*.html;*.htm|Markdown files (*.md;*.markdown)|*.md;*.markdown|Text files (*.txt;*.text)|*.txt;*.text|HTML files (*.html;*.htm)|*.html;*.htm|All files (*.*)|*.*",
+            Filter = "Supported files (*.md;*.markdown;*.txt;*.text;*.html;*.htm;*.mmd;*.mermaid)|*.md;*.markdown;*.txt;*.text;*.html;*.htm;*.mmd;*.mermaid|Markdown files (*.md;*.markdown)|*.md;*.markdown|Text files (*.txt;*.text)|*.txt;*.text|HTML files (*.html;*.htm)|*.html;*.htm|Mermaid files (*.mmd;*.mermaid)|*.mmd;*.mermaid|All files (*.*)|*.*",
             Title = "Open file"
         };
 
@@ -616,7 +625,30 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
         SaveSession();
+        OpenIndividualFile(path);
+    }
+
+    /// <summary>Opens a file the user picked by itself, rather than from a folder or a link, and remembers it.</summary>
+    private void OpenIndividualFile(string path)
+    {
         OpenFileCore(path, singleDocument: true);
+        if (IsSingleDocumentMode && PathUtilities.SamePath(_activeDocument?.FullPath, path))
+        {
+            _settings.RecentItems.Add(path);
+        }
+    }
+
+    private void OpenRecentItem(RecentItem item)
+    {
+        if (item.IsFolder && Directory.Exists(item.Path)) OpenRoot(item.Path);
+        else if (!item.IsFolder && File.Exists(item.Path)) OpenSelectedFile(item.Path);
+        else
+        {
+            // It went away while the page was showing.
+            MessageDialog.ShowInfo(this, item.IsFolder ? "Folder unavailable" : "File unavailable",
+                $"{item.Path} is no longer available.");
+            if (_activeDocument is { IsSample: true } welcome) RenderDocument(welcome);
+        }
     }
 
     private void SeeInFolder_Click(object sender, RoutedEventArgs e)
@@ -629,8 +661,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var directory = Path.GetDirectoryName(document.FullPath);
         if (directory is null || !Directory.Exists(directory))
         {
-            System.Windows.MessageBox.Show(this, "The document's folder is no longer available.",
-                "Folder unavailable", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageDialog.ShowInfo(this, "Folder unavailable", "The document's folder is no longer available.");
             return;
         }
 
@@ -681,13 +712,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (IsFolderTabMode)
         {
             if (!NavigateFolderDocument(hit.FilePath)) return;
-            _selectedSearchHit = hit;
+            SelectedSearchHit = hit;
             _scrollToSelectedHit = true;
             _ = UpdatePreviewSearchHighlightsAsync();
         }
         else
         {
-            _selectedSearchHit = hit;
+            SelectedSearchHit = hit;
             _scrollToSelectedHit = true;
             OpenFile(hit.FilePath);
         }
@@ -748,7 +779,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(this, $"Could not open {path}\n\n{ex.Message}", "Open failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageDialog.ShowError(this, "Couldn't open the file", path, ex.Message);
         }
     }
 
@@ -763,17 +794,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             sourceDocument.UpdateContent(File.ReadAllText(sourceDocument.FullPath));
             StopWatchingDocument(sourceDocument);
-            sourceDocument.BeginEdit(_settings.EditorWordWrap);
+            sourceDocument.BeginEdit(DefaultWordWrap(sourceDocument.Kind));
             ActivateDocument(sourceDocument);
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(
-                this,
-                $"Could not edit {sourceDocument.FullPath}\n\n{ex.Message}",
-                "Edit failed",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            MessageDialog.ShowError(this, "Couldn't edit the file", sourceDocument.FullPath, ex.Message);
         }
     }
 
@@ -786,10 +812,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         try
         {
+            // Saving keeps the editor open; Done (or Esc) returns to the preview.
             File.WriteAllText(document.FullPath, document.Content);
-            document.AcceptEdit();
-            WatchDocument(document);
-            ActivateDocument(document);
+            document.MarkSaved();
 
             if (!string.IsNullOrWhiteSpace(SearchQuery))
             {
@@ -800,12 +825,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(
-                this,
-                $"Could not save {document.FullPath}\n\n{ex.Message}",
-                "Save failed",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            MessageDialog.ShowError(this, "Couldn't save the file", document.FullPath, ex.Message);
             return false;
         }
     }
@@ -874,7 +894,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             sample = new OpenDocument(
                 fullPath: "",
-                title: "Welcome.md",
+                title: "Welcome",
                 content: SampleMarkdown.Content,
                 kind: SupportedFileKind.Markdown,
                 isSample: true);
@@ -902,11 +922,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             previous.PropertyChanged -= ActiveDocument_PropertyChanged;
         }
 
+        // Find belongs to one document in one mode: another document, or switching view and edit, closes it.
+        if (IsFindOpen && (!ReferenceEquals(_findDocument, document) || _findInEditor != document.IsEditor))
+        {
+            CloseFind(restoreFocus: false);
+        }
+
         _previewToken = Guid.NewGuid().ToString();
         _activeDocument = document;
         document.PropertyChanged += ActiveDocument_PropertyChanged;
         OnPropertyChanged(nameof(ActiveDocument));
         OnPropertyChanged(nameof(CanEditActiveDocument));
+        OnPropertyChanged(nameof(CanFindInActiveDocument));
         OnPropertyChanged(nameof(PreviewVisibility));
         OnPropertyChanged(nameof(EditorVisibility));
         foreach (var openDocument in OpenDocuments)
@@ -947,7 +974,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _searchDebounceTimer.Stop();
         _searchCancellation?.Cancel();
         SearchGroups = [];
-        _selectedSearchHit = null;
+        SelectedSearchHit = null;
         SearchFooter = FormatSearchStatus(0, 0);
         StopWatchingAllDocuments();
         if (_activeDocument is { } document)
@@ -955,11 +982,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             document.PropertyChanged -= ActiveDocument_PropertyChanged;
         }
 
+        CloseFind(restoreFocus: false);
         _activeDocument = null;
         _previewToken = Guid.NewGuid().ToString();
         OpenDocuments.Clear();
         OnPropertyChanged(nameof(ActiveDocument));
         OnPropertyChanged(nameof(CanEditActiveDocument));
+        OnPropertyChanged(nameof(CanFindInActiveDocument));
         OnPropertyChanged(nameof(PreviewVisibility));
         OnPropertyChanged(nameof(EditorVisibility));
     }
@@ -967,7 +996,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void RenderDocument(OpenDocument document)
     {
         var statusPath = document.IsSample
-            ? $"{document.Title} ({document.FileTypeLabel})"
+            ? document.Title
             : document.FullPath;
         if (document.IsEditor)
         {
@@ -978,10 +1007,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _previewToken = Guid.NewGuid().ToString();
 
         _previewNavigationId = 0;
+        if (document.IsSample)
+        {
+            var folderName = !IsSingleDocumentMode && Directory.Exists(_rootPath)
+                ? Path.GetFileName(Path.TrimEndingDirectorySeparator(_rootPath))
+                : null;
+            FileStatus = statusPath;
+            _ = ShowWelcomePageAsync(folderName, HasFiles, _previewToken);
+            return;
+        }
+
         switch (document.Kind)
         {
             case SupportedFileKind.Markdown:
                 MarkdownPreview.NavigateToString(_renderer.RenderMarkdownHtml(document.Content, document.FullPath));
+                break;
+            case SupportedFileKind.Mermaid:
+                MarkdownPreview.NavigateToString(_renderer.RenderMermaidHtml(document.Content, document.FullPath));
                 break;
             case SupportedFileKind.Text:
                 MarkdownPreview.NavigateToString(_renderer.RenderTextHtml(document.Content));
@@ -995,6 +1037,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         FileStatus = statusPath;
+    }
+
+    private async Task ShowWelcomePageAsync(string? folderName, bool folderHasFiles, string previewToken)
+    {
+        var recentItems = await Task.Run(_settings.RecentItems.RemoveMissing);
+
+        // Something else may have been opened while the recent items were being checked.
+        if (_isClosed || previewToken != _previewToken) return;
+        _welcomeRecentItems = recentItems;
+        MarkdownPreview.NavigateToString(WelcomePage.Render(folderName, folderHasFiles, recentItems));
     }
 
     private void WatchDocument(OpenDocument document)
@@ -1197,6 +1249,33 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         return selectionFound;
     }
 
+    // Serves local images referenced by the rendered document (see MarkdownRenderer.CreateLocalImageUrl).
+    private void MarkdownPreview_WebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
+    {
+        var environment = MarkdownPreview.CoreWebView2.Environment;
+        var path = MarkdownRenderer.TryGetLocalImagePath(e.Request.Uri);
+        var contentType = path is null ? null : MarkdownRenderer.GetImageContentType(path);
+        if (path is null || contentType is null)
+        {
+            e.Response = environment.CreateWebResourceResponse(null, 403, "Forbidden", "");
+            return;
+        }
+
+        try
+        {
+            var content = new MemoryStream(File.ReadAllBytes(path));
+            e.Response = environment.CreateWebResourceResponse(
+                content,
+                200,
+                "OK",
+                $"Content-Type: {contentType}\r\nCache-Control: no-cache");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            e.Response = environment.CreateWebResourceResponse(null, 404, "Not Found", "");
+        }
+    }
+
     private void MarkdownPreview_NavigationStarting(object sender, CoreWebView2NavigationStartingEventArgs e)
     {
         if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri))
@@ -1248,12 +1327,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (!_isClosed && e.NavigationId == _previewNavigationId)
                 await UpdatePreviewSearchHighlightsAsync(scrollToHit: _scrollToSelectedHit);
             _scrollToSelectedHit = false;
+            // The page was rebuilt (the file changed on disk, say): find again in the new page.
+            if (!_isClosed && e.NavigationId == _previewNavigationId)
+                await RunPreviewFindAsync(_findIndex, scroll: false);
         }
     }
 
     private void MarkdownPreview_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
         if (HandlePreviewStateMessage(e)) return;
+        if (_activeDocument is { IsSample: true })
+        {
+            HandleWelcomeMessage(e);
+            return;
+        }
+
         if (_activeDocument is not { Kind: SupportedFileKind.Markdown })
         {
             return;
@@ -1281,6 +1369,56 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             // Ignore malformed messages from preview content.
         }
+    }
+
+    /// <summary>Acts on the welcome page's cards. Only the welcome page, never a user's file, gets here.</summary>
+    private void HandleWelcomeMessage(CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        string? action;
+        try
+        {
+            using var message = JsonDocument.Parse(e.WebMessageAsJson);
+            var root = message.RootElement;
+            if (!root.TryGetProperty("type", out var type) || type.GetString() != "welcome"
+                || !root.TryGetProperty("action", out var actionValue) || actionValue.ValueKind != JsonValueKind.String)
+            {
+                return;
+            }
+
+            action = actionValue.GetString();
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return;
+        }
+
+        // Let WebView2 finish delivering the message before a dialog opens.
+        Dispatcher.BeginInvoke(() =>
+        {
+            switch (action)
+            {
+                case WelcomePage.OpenFolderAction:
+                    OpenFolder_Click(this, new RoutedEventArgs());
+                    break;
+                case WelcomePage.OpenFileAction:
+                    OpenFile_Click(this, new RoutedEventArgs());
+                    break;
+                case WelcomePage.NewFileAction when Directory.Exists(_rootPath):
+                    CreateNewFile(_rootPath);
+                    break;
+                case not null when action.StartsWith(WelcomePage.OpenRecentActionPrefix, StringComparison.Ordinal)
+                    && int.TryParse(action.AsSpan(WelcomePage.OpenRecentActionPrefix.Length), out var index)
+                    && _welcomeRecentItems.ElementAtOrDefault(index) is { } recentItem:
+                    OpenRecentItem(recentItem);
+                    break;
+                // The page already dropped the row, and the other rows keep their indices, so the list stays as rendered.
+                case not null when action.StartsWith(WelcomePage.RemoveRecentActionPrefix, StringComparison.Ordinal)
+                    && int.TryParse(action.AsSpan(WelcomePage.RemoveRecentActionPrefix.Length), out var removeIndex)
+                    && _welcomeRecentItems.ElementAtOrDefault(removeIndex) is { } removedItem:
+                    _settings.RecentItems.Remove(removedItem.Path);
+                    break;
+            }
+        });
     }
 
     private void MarkdownPreview_NewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
@@ -1318,7 +1456,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         _searchCancellation?.Cancel();
         _searchDebounceTimer.Stop();
-        _selectedSearchHit = null;
+        SelectedSearchHit = null;
         SearchGroups = [];
         _ = UpdatePreviewSearchHighlightsAsync();
 
@@ -1458,9 +1596,43 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        if (e.Key == Key.F && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        if (e.Key == Key.Escape
+            && Keyboard.Modifiers == ModifierKeys.None
+            && Keyboard.FocusedElement is System.Windows.Controls.TextBox { DataContext: OpenDocument { IsEditor: true } focused }
+            && ReferenceEquals(focused, _activeDocument))
+        {
+            // The first Esc closes find; the next one leaves the editor.
+            if (IsFindOpen) CloseFind(restoreFocus: true);
+            else CloseEditor(focused);
+            e.Handled = true;
+            return;
+        }
+
+        var modifiers = Keyboard.Modifiers;
+        if (e.Key == Key.F && modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
         {
             ToggleSearch(focusSearch: !IsSearchVisible);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.F && modifiers == ModifierKeys.Control)
+        {
+            OpenFind(showReplace: false);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.H && modifiers == ModifierKeys.Control && _activeDocument is { IsEditor: true })
+        {
+            OpenFind(showReplace: true);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.F3 && IsFindOpen && modifiers is ModifierKeys.None or ModifierKeys.Shift)
+        {
+            MoveFind(modifiers == ModifierKeys.Shift ? -1 : 1);
             e.Handled = true;
         }
     }
@@ -1491,12 +1663,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ReconcileSelectedSearchHit(IReadOnlyList<SearchResultGroup> groups)
     {
-        if (_selectedSearchHit is not { } selectedHit)
+        if (SelectedSearchHit is not { } selectedHit)
         {
             return;
         }
 
-        _selectedSearchHit = groups
+        SelectedSearchHit = groups
             .SelectMany(group => group.Hits)
             .FirstOrDefault(hit => hit.LineNumber == selectedHit.LineNumber
                 && PathUtilities.SamePath(hit.FilePath, selectedHit.FilePath));
@@ -1514,13 +1686,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var query = "";
         var selectedMatchIndex = -1;
-        if (IsSearchVisible
+        // While find in file is open its marks are the only ones on the page, so the two never mix.
+        if (!IsFindOpen
+            && IsSearchVisible
             && MarkdownSearch.IsQueryLongEnough(SearchQuery)
             && !_activeDocument.IsSample
             && SearchGroups.Any(group => PathUtilities.SamePath(group.FilePath, _activeDocument.FullPath)))
         {
             query = SearchQuery;
-            if (_selectedSearchHit is { } selectedHit
+            if (SelectedSearchHit is { } selectedHit
                 && PathUtilities.SamePath(selectedHit.FilePath, _activeDocument.FullPath))
             {
                 selectedMatchIndex = selectedHit.MatchIndex;
@@ -1593,6 +1767,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         _settings.LastOpenedFolder = Path.GetFullPath(folderPath);
         _settings.Save();
+        _settings.RecentItems.Add(folderPath);
     }
 
     private static string Pluralize(int count, string word)

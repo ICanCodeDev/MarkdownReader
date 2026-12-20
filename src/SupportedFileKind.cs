@@ -7,7 +7,8 @@ public enum SupportedFileKind
 {
     Markdown,
     Text,
-    Html
+    Html,
+    Mermaid
 }
 
 public static class SupportedFileTypes
@@ -40,6 +41,10 @@ public static class SupportedFileTypes
             case ".htm":
                 kind = SupportedFileKind.Html;
                 return true;
+            case ".mmd":
+            case ".mermaid":
+                kind = SupportedFileKind.Mermaid;
+                return true;
             default:
                 kind = default;
                 return false;
@@ -53,6 +58,7 @@ public static class SupportedFileTypes
             SupportedFileKind.Markdown => "Markdown",
             SupportedFileKind.Text => "Text",
             SupportedFileKind.Html => "HTML",
+            SupportedFileKind.Mermaid => "Mermaid",
             _ => "File"
         };
     }
@@ -64,6 +70,7 @@ public static class SupportedFileTypes
             SupportedFileKind.Markdown => "\uE943",
             SupportedFileKind.Text => "\uE8A5",
             SupportedFileKind.Html => "\uE774",
+            SupportedFileKind.Mermaid => "\uE9D2",
             _ => "\uE7C3"
         };
     }
@@ -72,10 +79,10 @@ public static class SupportedFileTypes
     {
         return kind switch
         {
-            SupportedFileKind.Markdown => new Media.SolidColorBrush(Media.Color.FromRgb(31, 100, 191)),
-            SupportedFileKind.Text => new Media.SolidColorBrush(Media.Color.FromRgb(91, 91, 91)),
-            SupportedFileKind.Html => new Media.SolidColorBrush(Media.Color.FromRgb(198, 101, 23)),
-            _ => new Media.SolidColorBrush(Media.Color.FromRgb(91, 91, 91))
+            SupportedFileKind.Markdown => ThemeManager.MarkdownGlyphBrush,
+            SupportedFileKind.Html => ThemeManager.HtmlGlyphBrush,
+            SupportedFileKind.Mermaid => ThemeManager.MermaidGlyphBrush,
+            _ => ThemeManager.TextGlyphBrush
         };
     }
 }

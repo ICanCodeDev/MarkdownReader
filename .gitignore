@@ -403,3 +403,19 @@ FodyWeavers.xsd
 
 # Local application data
 src/WorkstreamTracker.Web/App_Data/
+
+# Double Check
+bin/
+obj/
+*.user
+*.suo
+*.wixpdb
+.vs/
+.idea/
+TestResults/
+*.log
+artifacts/
+installer/.vs/
+installer/win11-context-menu/x64/
+installer/win11-context-menu/Markdown.*/
+installer/Release/

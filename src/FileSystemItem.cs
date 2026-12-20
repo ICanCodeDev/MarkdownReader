@@ -33,7 +33,7 @@ public sealed class FileSystemItem : INotifyPropertyChanged
     public ObservableCollection<FileSystemItem> Children { get; } = [];
     public string Glyph => IsDirectory ? "\uE8B7" : SupportedFileTypes.GetGlyph(Kind!.Value);
     public Media.Brush GlyphBrush => IsDirectory
-        ? new Media.SolidColorBrush(Media.Color.FromRgb(196, 123, 0))
+        ? ThemeManager.FolderGlyphBrush
         : SupportedFileTypes.GetBrush(Kind!.Value);
 
     public bool IsExpanded

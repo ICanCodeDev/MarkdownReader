@@ -56,5 +56,7 @@ Set-Menu -SubKey "Directory\Background\shell\MarkdownReader" -Label "Open Markdo
 Set-Menu -SubKey "Drive\shell\MarkdownReader" -Label "Open with Markdown Reader" -Placeholder "%1" -ResolvedAppPath $resolvedAppPath
 Set-Menu -SubKey "SystemFileAssociations\.md\shell\MarkdownReader" -Label "Open with Markdown Reader" -Placeholder "%1" -ResolvedAppPath $resolvedAppPath
 Set-Menu -SubKey "SystemFileAssociations\.markdown\shell\MarkdownReader" -Label "Open with Markdown Reader" -Placeholder "%1" -ResolvedAppPath $resolvedAppPath
+Set-Menu -SubKey "SystemFileAssociations\.mmd\shell\MarkdownReader" -Label "Open with Markdown Reader" -Placeholder "%1" -ResolvedAppPath $resolvedAppPath
+Set-Menu -SubKey "SystemFileAssociations\.mermaid\shell\MarkdownReader" -Label "Open with Markdown Reader" -Placeholder "%1" -ResolvedAppPath $resolvedAppPath
 
 Write-Host "Installed Explorer menu entries for $resolvedAppPath"

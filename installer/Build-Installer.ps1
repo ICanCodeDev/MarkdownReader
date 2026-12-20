@@ -1,32 +1,63 @@
 [CmdletBinding()]
 param(
+    # Local: includes the compact Windows 11 context menu, which needs a self-signed
+    #        certificate that only this development machine trusts.
+    # Public: for other machines; classic context menus and Open with only, no certificate.
+    [ValidateSet('Local', 'Public')]
+    [string]$Edition = 'Local',
     [string]$ReleaseOutput = (Join-Path $PSScriptRoot '..\src\bin\Release\net10.0-windows7.0'),
-    [string]$OutputPath = (Join-Path $PSScriptRoot 'Release\MarkdownReaderInstaller.msi')
+    [string]$OutputPath
 )
 
 $ErrorActionPreference = 'Stop'
 
+$productVersion = '1.0.11'
+$includeWindows11Menu = $Edition -eq 'Local'
+if (-not $OutputPath) {
+    $OutputPath = Join-Path $PSScriptRoot "Release\MDReader-$productVersion-$($Edition.ToLowerInvariant()).msi"
+}
+
 $releaseRoot = (Resolve-Path -LiteralPath $ReleaseOutput).Path
-$mainExe = Join-Path $releaseRoot 'MarkdownReader.exe'
+if (-not (Test-Path -LiteralPath (Join-Path $releaseRoot 'MarkdownReader.exe'))) {
+    throw "MarkdownReader.exe was not found in release output: $releaseRoot"
+}
+
+# Each edition is packaged from its own copy of the release output, so files added for
+# the Local edition never leak into a Public installer (or into the app's build output).
+$packageRoot = Join-Path $PSScriptRoot "obj\stage\$Edition"
+$windows11MenuFilePattern = '^(MarkdownReaderContextMenu\.dll|MarkdownReaderIdentity[^\\]*|[^\\]*-Win11ContextMenu[^\\]*\.ps1|Assets\\(Square44x44Logo|Square150x150Logo|StoreLogo)[^\\]*\.png)$'
+if (Test-Path -LiteralPath $packageRoot) {
+    Remove-Item -LiteralPath $packageRoot -Recurse -Force
+}
+New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
+foreach ($sourceFile in Get-ChildItem -LiteralPath $releaseRoot -File -Recurse) {
+    $relative = $sourceFile.FullName.Substring($releaseRoot.TrimEnd('\').Length + 1)
+    if ($relative -match $windows11MenuFilePattern) { continue }
+    $destination = Join-Path $packageRoot $relative
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
+    Copy-Item -LiteralPath $sourceFile.FullName -Destination $destination
+}
+
+$mainExe = Join-Path $packageRoot 'MarkdownReader.exe'
 $iconPath = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\markdown-reader.ico')).Path
 $largeIconArtworkPath = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\markdown-reader-art.png')).Path
 $smallIconArtworkPath = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\markdown-reader-small-art.png')).Path
 $contextMenuProject = Join-Path $PSScriptRoot 'win11-context-menu\MarkdownReaderContextMenu.vcxproj'
 $contextMenuDllOutput = Join-Path $PSScriptRoot 'win11-context-menu\x64\Release\MarkdownReaderContextMenu.dll'
-$contextMenuDllInstallPath = Join-Path $releaseRoot 'MarkdownReaderContextMenu.dll'
+$contextMenuDllInstallPath = Join-Path $packageRoot 'MarkdownReaderContextMenu.dll'
 $identityPackageName = 'ICanCode.MarkdownReader'
 $identityPublisher = 'CN=ICanCode'
 $identityPublisherId = 'ztnjh8e10549y'
 $identityApplicationId = "$($identityPackageName)_$identityPublisherId!MarkdownReader"
 $identityPackageFileName = 'MarkdownReaderIdentity.msix'
 $identityCertificateFileName = 'MarkdownReaderIdentity.cer'
-$identityPackageInstallPath = Join-Path $releaseRoot $identityPackageFileName
-$identityCertificateInstallPath = Join-Path $releaseRoot $identityCertificateFileName
+$identityPackageInstallPath = Join-Path $packageRoot $identityPackageFileName
+$identityCertificateInstallPath = Join-Path $packageRoot $identityCertificateFileName
 $identityRootCertificateFileName = 'MarkdownReaderIdentityRoot.cer'
-$identityRootCertificateInstallPath = Join-Path $releaseRoot $identityRootCertificateFileName
-$trustWin11ScriptInstallPath = Join-Path $releaseRoot 'Trust-Win11ContextMenuCertificate.ps1'
-$registerWin11ScriptInstallPath = Join-Path $releaseRoot 'Register-Win11ContextMenu.ps1'
-$unregisterWin11ScriptInstallPath = Join-Path $releaseRoot 'Unregister-Win11ContextMenu.ps1'
+$identityRootCertificateInstallPath = Join-Path $packageRoot $identityRootCertificateFileName
+$trustWin11ScriptInstallPath = Join-Path $packageRoot 'Trust-Win11ContextMenuCertificate.ps1'
+$registerWin11ScriptInstallPath = Join-Path $packageRoot 'Register-Win11ContextMenu.ps1'
+$unregisterWin11ScriptInstallPath = Join-Path $packageRoot 'Unregister-Win11ContextMenu.ps1'
 $identityBuildRoot = Join-Path $PSScriptRoot 'obj\identity-package'
 $identityCertRoot = Join-Path $PSScriptRoot 'obj\cert'
 $identityPfxPath = Join-Path $identityCertRoot 'MarkdownReaderIdentity.pfx'
@@ -35,7 +66,7 @@ $identityRootCerPath = Join-Path $identityCertRoot 'MarkdownReaderIdentityRoot.c
 $identityPfxPassword = 'MarkdownReaderDevCert!'
 
 if (-not (Test-Path -LiteralPath $mainExe)) {
-    throw "MarkdownReader.exe was not found in release output: $releaseRoot"
+    throw "MarkdownReader.exe was not found in release output: $packageRoot"
 }
 
 $outputFullPath = [System.IO.Path]::GetFullPath($OutputPath)
@@ -280,7 +311,7 @@ function Write-IdentityManifest {
   xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap10 desktop4 desktop5 com rescap">
-  <Identity Name="$identityPackageName" Publisher="$identityPublisher" Version="1.0.0.0" ProcessorArchitecture="neutral" />
+  <Identity Name="$identityPackageName" Publisher="$identityPublisher" Version="$productVersion.0" ProcessorArchitecture="neutral" />
   <Properties>
     <DisplayName>Markdown Reader</DisplayName>
     <PublisherDisplayName>ICanCode</PublisherDisplayName>
@@ -439,9 +470,9 @@ function Build-Windows11ContextMenuIntegration {
     }
 
     Copy-Item -LiteralPath $contextMenuDllOutput -Destination $contextMenuDllInstallPath -Force
-    Remove-Item -LiteralPath (Join-Path $releaseRoot 'MarkdownReaderIdentityUnsigned.msix') -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $packageRoot 'MarkdownReaderIdentityUnsigned.msix') -Force -ErrorAction SilentlyContinue
 
-    $releaseAssets = Join-Path $releaseRoot 'Assets'
+    $releaseAssets = Join-Path $packageRoot 'Assets'
     Write-IdentityAssets -AssetsDirectory $releaseAssets
 
     if (Test-Path -LiteralPath $identityBuildRoot) {
@@ -490,14 +521,16 @@ function Build-Windows11ContextMenuIntegration {
     Write-Windows11RegistrationScripts
 }
 
-Build-Windows11ContextMenuIntegration
+if ($includeWindows11Menu) {
+    Build-Windows11ContextMenuIntegration
+}
 
-$directories = Get-ChildItem -LiteralPath $releaseRoot -Directory -Recurse | Sort-Object FullName
-$files = Get-ChildItem -LiteralPath $releaseRoot -File -Recurse | Sort-Object FullName
+$directories = Get-ChildItem -LiteralPath $packageRoot -Directory -Recurse | Sort-Object FullName
+$files = Get-ChildItem -LiteralPath $packageRoot -File -Recurse | Sort-Object FullName
 
 $directoryIds = @{}
 foreach ($directory in $directories) {
-    $relativePath = Get-RelativeFileSystemPath -BasePath $releaseRoot -Path $directory.FullName
+    $relativePath = Get-RelativeFileSystemPath -BasePath $packageRoot -Path $directory.FullName
     $directoryIds[$relativePath] = Get-InstallerId -Prefix 'DIR_' -Value $relativePath
 }
 
@@ -508,7 +541,7 @@ function Write-DirectoryNodes {
     )
 
     $children = $directories | Where-Object {
-        $relativePath = Get-RelativeFileSystemPath -BasePath $releaseRoot -Path $_.FullName
+        $relativePath = Get-RelativeFileSystemPath -BasePath $packageRoot -Path $_.FullName
         $parent = [System.IO.Path]::GetDirectoryName($relativePath)
         if ($null -eq $parent) { $parent = '' }
         $parent -eq $ParentPath
@@ -516,7 +549,7 @@ function Write-DirectoryNodes {
 
     $lines = New-Object System.Collections.Generic.List[string]
     foreach ($child in $children) {
-        $relativePath = Get-RelativeFileSystemPath -BasePath $releaseRoot -Path $child.FullName
+        $relativePath = Get-RelativeFileSystemPath -BasePath $packageRoot -Path $child.FullName
         $id = $directoryIds[$relativePath]
         $name = ConvertTo-WixXml $child.Name
         $spaces = ' ' * $Indent
@@ -536,7 +569,7 @@ $componentXml = New-Object System.Collections.Generic.List[string]
 $removeFolderXml = New-Object System.Collections.Generic.List[string]
 
 foreach ($file in $files) {
-    $relativePath = Get-RelativeFileSystemPath -BasePath $releaseRoot -Path $file.FullName
+    $relativePath = Get-RelativeFileSystemPath -BasePath $packageRoot -Path $file.FullName
     $relativeDirectory = [System.IO.Path]::GetDirectoryName($relativePath)
     if ($null -eq $relativeDirectory -or $relativeDirectory -eq '') {
         $directoryId = 'INSTALLFOLDER'
@@ -559,7 +592,7 @@ foreach ($file in $files) {
 }
 
 foreach ($directory in ($directories | Sort-Object FullName -Descending)) {
-    $relativePath = Get-RelativeFileSystemPath -BasePath $releaseRoot -Path $directory.FullName
+    $relativePath = Get-RelativeFileSystemPath -BasePath $packageRoot -Path $directory.FullName
     $directoryId = $directoryIds[$relativePath]
     $removeFolderId = Get-InstallerId -Prefix 'RMF_' -Value $relativePath
     $removeFolderXml.Add("        <RemoveFolder Id=`"$removeFolderId`" Directory=`"$directoryId`" On=`"uninstall`" />")
@@ -572,7 +605,7 @@ $iconXml = ConvertTo-WixXml $iconPath
 $wxsLines = New-Object System.Collections.Generic.List[string]
 $wxsLines.Add('<?xml version="1.0" encoding="utf-8"?>')
 $wxsLines.Add('<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">')
-$wxsLines.Add('  <Package Name="Markdown Reader" Manufacturer="ICanCode" Version="1.0.0" UpgradeCode="{4B60B70C-5072-44E3-A336-53A5741CD5F3}" Scope="perUser">')
+$wxsLines.Add("  <Package Name=`"Markdown Reader`" Manufacturer=`"ICanCode`" Version=`"$productVersion`" UpgradeCode=`"{4B60B70C-5072-44E3-A336-53A5741CD5F3}`" Scope=`"perUser`">")
 $wxsLines.Add('    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Markdown Reader is already installed." />')
 $wxsLines.Add('    <MediaTemplate EmbedCab="yes" />')
 $wxsLines.Add("    <Icon Id=`"MarkdownReaderIcon.ico`" SourceFile=`"$iconXml`" />")
@@ -589,7 +622,9 @@ $wxsLines.Add('    </StandardDirectory>')
 $wxsLines.Add('    <StandardDirectory Id="ProgramMenuFolder">')
 $wxsLines.Add('      <Component Id="StartMenuShortcut" Guid="{D7B42478-4EA2-48D8-8A8D-BF57E7E9C967}">')
 $wxsLines.Add('        <Shortcut Id="ApplicationStartMenuShortcut" Name="Markdown Reader" Description="Markdown Reader" Target="[INSTALLFOLDER]MarkdownReader.exe" WorkingDirectory="INSTALLFOLDER" Icon="MarkdownReaderIcon.ico" IconIndex="0">')
-$wxsLines.Add("          <ShortcutProperty Key=`"System.AppUserModel.ID`" Value=`"$identityApplicationId`" />")
+if ($includeWindows11Menu) {
+    $wxsLines.Add("          <ShortcutProperty Key=`"System.AppUserModel.ID`" Value=`"$identityApplicationId`" />")
+}
 $wxsLines.Add('        </Shortcut>')
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\ICanCode\Markdown Reader" Name="Installed" Type="integer" Value="1" KeyPath="yes" />')
 $wxsLines.Add('      </Component>')
@@ -605,6 +640,13 @@ $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\Markdown
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\MarkdownReader.md\shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]MarkdownReader.exe&quot; &quot;%1&quot;" />')
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\.md\OpenWithProgids" Name="MarkdownReader.md" Type="string" Value="" />')
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\.markdown\OpenWithProgids" Name="MarkdownReader.md" Type="string" Value="" />')
+$wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\MarkdownReader.exe\SupportedTypes" Name=".mmd" Type="string" Value="" />')
+$wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\MarkdownReader.exe\SupportedTypes" Name=".mermaid" Type="string" Value="" />')
+$wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\MarkdownReader.mmd" Type="string" Value="Mermaid Diagram" />')
+$wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\MarkdownReader.mmd\DefaultIcon" Type="string" Value="[INSTALLFOLDER]MarkdownReader.exe,0" />')
+$wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\MarkdownReader.mmd\shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]MarkdownReader.exe&quot; &quot;%1&quot;" />')
+$wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\.mmd\OpenWithProgids" Name="MarkdownReader.mmd" Type="string" Value="" />')
+$wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\.mermaid\OpenWithProgids" Name="MarkdownReader.mmd" Type="string" Value="" />')
 $wxsLines.Add('      </Component>')
 $wxsLines.Add('      <Component Id="ExplorerContextMenus" Guid="{E3E55241-79EB-46B2-96BD-A352DF809188}">')
 $wxsLines.Add('        <RemoveRegistryKey Root="HKCU" Key="Software\Classes\Directory\shell\MarkdownReader" Action="removeOnUninstall" />')
@@ -612,6 +654,8 @@ $wxsLines.Add('        <RemoveRegistryKey Root="HKCU" Key="Software\Classes\Dire
 $wxsLines.Add('        <RemoveRegistryKey Root="HKCU" Key="Software\Classes\Drive\shell\MarkdownReader" Action="removeOnUninstall" />')
 $wxsLines.Add('        <RemoveRegistryKey Root="HKCU" Key="Software\Classes\SystemFileAssociations\.md\shell\MarkdownReader" Action="removeOnUninstall" />')
 $wxsLines.Add('        <RemoveRegistryKey Root="HKCU" Key="Software\Classes\SystemFileAssociations\.markdown\shell\MarkdownReader" Action="removeOnUninstall" />')
+$wxsLines.Add('        <RemoveRegistryKey Root="HKCU" Key="Software\Classes\SystemFileAssociations\.mmd\shell\MarkdownReader" Action="removeOnUninstall" />')
+$wxsLines.Add('        <RemoveRegistryKey Root="HKCU" Key="Software\Classes\SystemFileAssociations\.mermaid\shell\MarkdownReader" Action="removeOnUninstall" />')
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\Directory\shell\MarkdownReader" Name="MUIVerb" Type="string" Value="Open with Markdown Reader" KeyPath="yes" />')
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\Directory\shell\MarkdownReader" Name="Icon" Type="string" Value="[INSTALLFOLDER]MarkdownReader.exe" />')
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\Directory\shell\MarkdownReader\command" Type="string" Value="&quot;[INSTALLFOLDER]MarkdownReader.exe&quot; &quot;%1&quot;" />')
@@ -627,6 +671,11 @@ $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\SystemFi
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\SystemFileAssociations\.markdown\shell\MarkdownReader" Name="MUIVerb" Type="string" Value="Open with Markdown Reader" />')
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\SystemFileAssociations\.markdown\shell\MarkdownReader" Name="Icon" Type="string" Value="[INSTALLFOLDER]MarkdownReader.exe" />')
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\Classes\SystemFileAssociations\.markdown\shell\MarkdownReader\command" Type="string" Value="&quot;[INSTALLFOLDER]MarkdownReader.exe&quot; &quot;%1&quot;" />')
+foreach ($mermaidExtension in '.mmd', '.mermaid') {
+    $wxsLines.Add("        <RegistryValue Root=`"HKCU`" Key=`"Software\Classes\SystemFileAssociations\$mermaidExtension\shell\MarkdownReader`" Name=`"MUIVerb`" Type=`"string`" Value=`"Open with Markdown Reader`" />")
+    $wxsLines.Add("        <RegistryValue Root=`"HKCU`" Key=`"Software\Classes\SystemFileAssociations\$mermaidExtension\shell\MarkdownReader`" Name=`"Icon`" Type=`"string`" Value=`"[INSTALLFOLDER]MarkdownReader.exe`" />")
+    $wxsLines.Add("        <RegistryValue Root=`"HKCU`" Key=`"Software\Classes\SystemFileAssociations\$mermaidExtension\shell\MarkdownReader\command`" Type=`"string`" Value=`"&quot;[INSTALLFOLDER]MarkdownReader.exe&quot; &quot;%1&quot;`" />")
+}
 $wxsLines.Add('      </Component>')
 $wxsLines.Add('      <Component Id="InstallDirectoryCleanup" Guid="{34022A07-9465-4338-8B66-620CC507E5ED}">')
 foreach ($line in $removeFolderXml) {
@@ -635,12 +684,14 @@ foreach ($line in $removeFolderXml) {
 $wxsLines.Add('        <RegistryValue Root="HKCU" Key="Software\ICanCode\Markdown Reader" Name="InstallDirectoryCleanup" Type="integer" Value="1" KeyPath="yes" />')
 $wxsLines.Add('      </Component>')
 $wxsLines.Add('    </DirectoryRef>')
-$wxsLines.Add('    <CustomAction Id="RegisterWin11ContextMenu" Directory="INSTALLFOLDER" Return="ignore" ExeCommand="powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]Register-Win11ContextMenu.ps1&quot; -InstallFolder &quot;[INSTALLFOLDER].&quot;" />')
-$wxsLines.Add('    <CustomAction Id="UnregisterWin11ContextMenu" Directory="INSTALLFOLDER" Execute="deferred" Impersonate="yes" Return="ignore" ExeCommand="powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]Unregister-Win11ContextMenu.ps1&quot;" />')
-$wxsLines.Add('    <InstallExecuteSequence>')
-$wxsLines.Add('      <Custom Action="RegisterWin11ContextMenu" After="InstallFinalize" Condition="NOT REMOVE" />')
-$wxsLines.Add('      <Custom Action="UnregisterWin11ContextMenu" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot;" />')
-$wxsLines.Add('    </InstallExecuteSequence>')
+if ($includeWindows11Menu) {
+    $wxsLines.Add('    <CustomAction Id="RegisterWin11ContextMenu" Directory="INSTALLFOLDER" Return="ignore" ExeCommand="powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]Register-Win11ContextMenu.ps1&quot; -InstallFolder &quot;[INSTALLFOLDER].&quot;" />')
+    $wxsLines.Add('    <CustomAction Id="UnregisterWin11ContextMenu" Directory="INSTALLFOLDER" Execute="deferred" Impersonate="yes" Return="ignore" ExeCommand="powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]Unregister-Win11ContextMenu.ps1&quot;" />')
+    $wxsLines.Add('    <InstallExecuteSequence>')
+    $wxsLines.Add('      <Custom Action="RegisterWin11ContextMenu" After="InstallFinalize" Condition="NOT REMOVE" />')
+    $wxsLines.Add('      <Custom Action="UnregisterWin11ContextMenu" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot;" />')
+    $wxsLines.Add('    </InstallExecuteSequence>')
+}
 $wxsLines.Add('    <Feature Id="MainFeature" Title="Markdown Reader" Level="1">')
 $wxsLines.Add('      <ComponentGroupRef Id="AppFiles" />')
 $wxsLines.Add('      <ComponentRef Id="StartMenuShortcut" />')
@@ -676,4 +727,4 @@ finally {
     Pop-Location
 }
 
-Write-Host "Created MSI: $outputFullPath"
+Write-Host "Created $Edition MSI: $outputFullPath"

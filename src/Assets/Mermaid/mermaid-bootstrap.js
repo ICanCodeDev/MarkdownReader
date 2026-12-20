@@ -18,7 +18,7 @@
     mermaid.initialize({
         startOnLoad: false,
         securityLevel: "strict",
-        theme: "default"
+        theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default"
     });
 
     for (const { diagram, source } of diagrams) {

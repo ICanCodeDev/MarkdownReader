@@ -1,0 +1,45 @@
+<!-- Colours for the light theme. Dark.xaml defines the same keys; ThemeManager swaps one for the other. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Main window -->
+    <SolidColorBrush x:Key="WindowFallbackBrush" Color="#EEF1F6" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#14000000" />
+    <SolidColorBrush x:Key="LayerBackground" Color="#B3FFFFFF" />
+    <SolidColorBrush x:Key="CardBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="EditorBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SubtleHoverBrush" Color="#0A000000" />
+    <SolidColorBrush x:Key="SubtlePressedBrush" Color="#14000000" />
+    <SolidColorBrush x:Key="SelectedRowBrush" Color="#0F000000" />
+    <SolidColorBrush x:Key="AccentSubtleBrush" Color="#1A0067C0" />
+    <SolidColorBrush x:Key="SeparatorBrush" Color="#1F000000" />
+    <SolidColorBrush x:Key="IndentGuideBrush" Color="#12000000" />
+    <SolidColorBrush x:Key="BadgeBackground" Color="#0D000000" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#1B1B1F" />
+    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#424242" />
+    <SolidColorBrush x:Key="SnippetTextBrush" Color="#2A2D33" />
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#5C6066" />
+    <SolidColorBrush x:Key="FaintTextBrush" Color="#8A8F96" />
+    <SolidColorBrush x:Key="ErrorTextBrush" Color="#C42B1C" />
+
+    <!-- Buttons and inputs -->
+    <SolidColorBrush x:Key="ControlBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ControlHoverBackground" Color="#F3F4F6" />
+    <SolidColorBrush x:Key="ControlPressedBackground" Color="#EBECEF" />
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#1A000000" />
+    <SolidColorBrush x:Key="ControlStrongBorderBrush" Color="#1F000000" />
+    <SolidColorBrush x:Key="ToggleOffBorderBrush" Color="#8A8A8A" />
+    <SolidColorBrush x:Key="ToggleOffKnobBrush" Color="#5C5C5C" />
+    <SolidColorBrush x:Key="ChipBackground" Color="#F3F4F6" />
+    <SolidColorBrush x:Key="ChipBorderBrush" Color="#E3E5E8" />
+
+    <!-- Dialogs -->
+    <SolidColorBrush x:Key="DialogBackground" Color="#F3F3F3" />
+    <SolidColorBrush x:Key="DialogSurfaceBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="DialogFooterBackground" Color="#EBEBEB" />
+    <SolidColorBrush x:Key="DialogFooterBorderBrush" Color="#E0E0E0" />
+    <SolidColorBrush x:Key="DialogInsetBackground" Color="#F6F7F8" />
+    <SolidColorBrush x:Key="DialogInsetBorderBrush" Color="#EBEBEB" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#E5E5E5" />
+</ResourceDictionary>

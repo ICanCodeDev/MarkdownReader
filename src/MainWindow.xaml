@@ -9,22 +9,74 @@
         MinWidth="980"
         MinHeight="640"
         Icon="markdown-reader.ico"
-        Background="#F7F7F7"
+        Background="{DynamicResource WindowFallbackBrush}"
         FontFamily="Segoe UI"
-        FontSize="15"
+        FontSize="14"
         KeyDown="Window_KeyDown"
         PreviewKeyDown="Window_PreviewKeyDown">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40"
+                      GlassFrameThickness="-1"
+                      ResizeBorderThickness="6"
+                      CornerRadius="0"
+                      UseAeroCaptionButtons="True" />
+    </WindowChrome.WindowChrome>
+
     <Window.Resources>
-        <SolidColorBrush x:Key="BorderBrush" Color="#D6D6D6" />
-        <SolidColorBrush x:Key="PanelBackground" Color="#FBFBFB" />
-        <SolidColorBrush x:Key="MutedTextBrush" Color="#5F6368" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#1174D8" />
-        <SolidColorBrush x:Key="TabStripBackground" Color="#ECEFF3" />
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <SolidColorBrush x:Key="FolderBackBrush" Color="#D99A2B" />
+        <SolidColorBrush x:Key="FolderFrontBrush" Color="#F2B84B" />
+        <local:TreeIndentConverter x:Key="TreeIndent" Indent="18" />
+
+        <Style x:Key="FolderIconStyle" TargetType="Control">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Control">
+                        <Viewbox>
+                            <Canvas Width="20" Height="20">
+                                <Path Fill="{StaticResource FolderBackBrush}"
+                                      Data="M2,5.5 A1.5,1.5 0 0 1 3.5,4 H7.5 L9.1,5.6 H16.5 A1.5,1.5 0 0 1 18,7.1 V15 A1.5,1.5 0 0 1 16.5,16.5 H3.5 A1.5,1.5 0 0 1 2,15 Z" />
+                                <Path Fill="{StaticResource FolderFrontBrush}"
+                                      Data="M2,8 A1.5,1.5 0 0 1 3.5,6.5 H16.5 A1.5,1.5 0 0 1 18,8 V15 A1.5,1.5 0 0 1 16.5,16.5 H3.5 A1.5,1.5 0 0 1 2,15 Z" />
+                            </Canvas>
+                        </Viewbox>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Document icon tinted by the file kind; expects a DataContext with GlyphBrush. -->
+        <Style x:Key="FileIconStyle" TargetType="Control">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Control">
+                        <Viewbox>
+                            <Canvas Width="20" Height="20">
+                                <Path Stroke="{Binding GlyphBrush}" StrokeThickness="1.3" StrokeLineJoin="Round"
+                                      Data="M5.5,2.5 H11.5 L15.5,6.5 V16 A1.5,1.5 0 0 1 14,17.5 H5.5 A1.5,1.5 0 0 1 4,16 V4 A1.5,1.5 0 0 1 5.5,2.5 Z" />
+                                <Path Stroke="{Binding GlyphBrush}" StrokeThickness="1.3" StrokeLineJoin="Round"
+                                      Data="M11.5,2.5 V6.5 H15.5" />
+                                <Path Stroke="{Binding GlyphBrush}" StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M7,10.5 H12.5 M7,13.5 H11" />
+                            </Canvas>
+                        </Viewbox>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <Style x:Key="PanelTitleStyle" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="18,0,0,0" />
+            <Setter Property="Margin" Value="16,0,0,0" />
         </Style>
 
         <Style x:Key="IconButtonStyle" TargetType="Button">
@@ -33,24 +85,29 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#242424" />
-            <Setter Property="FontSize" Value="18" />
-            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chrome"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="4">
+                                CornerRadius="6">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#ECECEC" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#DCDCDC" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtlePressedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -59,35 +116,32 @@
         </Style>
 
         <Style x:Key="TabChromeStyle" TargetType="Border">
-            <Setter Property="Margin" Value="0,0,4,0" />
-            <Setter Property="Height" Value="40" />
-            <Setter Property="MinWidth" Value="154" />
-            <Setter Property="MaxWidth" Value="300" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="BorderThickness" Value="1,1,1,0" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinWidth" Value="150" />
+            <Setter Property="MaxWidth" Value="240" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="TextElement.Foreground" Value="{StaticResource MutedTextBrush}" />
+            <Setter Property="CornerRadius" Value="8,8,0,0" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource MutedTextBrush}" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#DDE3EB" />
+                    <Setter Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
                 </Trigger>
                 <DataTrigger Binding="{Binding IsActive}" Value="True">
-                    <Setter Property="Background" Value="{StaticResource PanelBackground}" />
-                    <Setter Property="BorderBrush" Value="#C9CFD7" />
-                    <Setter Property="CornerRadius" Value="6,6,0,0" />
-                    <Setter Property="TextElement.Foreground" Value="#202124" />
+                    <Setter Property="Background" Value="{DynamicResource LayerBackground}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource PrimaryTextBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="TabSeparatorStyle" TargetType="Border">
             <Setter Property="Width" Value="1" />
-            <Setter Property="Height" Value="20" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Margin" Value="0,0,-2,0" />
             <Setter Property="HorizontalAlignment" Value="Right" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Background" Value="#C9CFD7" />
+            <Setter Property="Background" Value="{DynamicResource SeparatorBrush}" />
             <Setter Property="IsHitTestVisible" Value="False" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsActive}" Value="True">
@@ -102,6 +156,7 @@
         <Style x:Key="TabTitleStyle" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="FontSize" Value="13" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsActive}" Value="True">
                     <Setter Property="FontWeight" Value="SemiBold" />
@@ -109,18 +164,29 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Close buttons stay hidden until the tab is hovered or active. -->
         <Style x:Key="TabCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
-            <Setter Property="Width" Value="26" />
-            <Setter Property="Height" Value="26" />
-            <Setter Property="Margin" Value="12,0,0,0" />
-            <Setter Property="Foreground" Value="#717780" />
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="Opacity" Value="0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
-        <Style x:Key="FolderNavigationButtonStyle" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+        <Style x:Key="NavigationButtonStyle" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
             <Style.Triggers>
                 <Trigger Property="IsEnabled" Value="False">
                     <Setter Property="Opacity" Value="0.35" />
-                    <Setter Property="Cursor" Value="Arrow" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -128,22 +194,81 @@
         <Style x:Key="SearchHitButtonStyle" TargetType="Button">
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="Margin" Value="0,2,0,8" />
+            <Setter Property="Margin" Value="18,1,0,1" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Chrome"
+                                    Background="{TemplateBinding Background}"
+                                    Padding="6,5,8,5"
+                                    CornerRadius="6">
+                                <ContentPresenter />
+                            </Border>
+                            <Border x:Name="SelectionBar"
+                                    Width="3"
+                                    Height="14"
+                                    CornerRadius="1.5"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}"
+                                    Visibility="Collapsed" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SelectedRowBrush}" />
+                                <Setter TargetName="SelectionBar" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Text buttons in the document header while editing: Undo, Save, Done. -->
+        <Style x:Key="TextActionButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="MinWidth" Value="60" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ControlBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chrome"
                                 Background="{TemplateBinding Background}"
-                                Padding="0,4"
-                                CornerRadius="4">
-                            <ContentPresenter />
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#F1F6FD" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlHoverBackground}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlPressedBackground}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource FaintTextBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -151,56 +276,498 @@
             </Setter>
         </Style>
 
-        <Style x:Key="EditorToolbarButtonStyle" TargetType="Button">
-            <Setter Property="MinWidth" Value="72" />
-            <Setter Property="Height" Value="30" />
-            <Setter Property="Margin" Value="8,0,0,0" />
-            <Setter Property="Padding" Value="12,3" />
-            <Setter Property="Background" Value="White" />
-            <Setter Property="BorderBrush" Value="#C8C8C8" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Cursor" Value="Hand" />
+        <Style x:Key="GhostActionButtonStyle" TargetType="Button" BasedOn="{StaticResource TextActionButtonStyle}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
         </Style>
 
+        <!-- Blue only when there is something to save. -->
+        <Style x:Key="PrimaryActionButtonStyle" TargetType="Button" BasedOn="{StaticResource TextActionButtonStyle}">
+            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+            <Setter Property="Foreground" Value="White" />
+            <!-- Its own template: the base one turns the background light grey on hover, which hides the white text. -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource PrimaryTextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource ControlBackground}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource FaintTextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="IconToggleButtonStyle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Header toolbar toggle (Word wrap): sized like the icon buttons; on, only the icon turns accent. -->
+        <Style x:Key="ToolbarToggleButtonStyle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Done: a quiet text button with no box until hovered. -->
+        <Style x:Key="ToolbarTextButtonStyle" TargetType="Button" BasedOn="{StaticResource TextActionButtonStyle}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Margin" Value="2,0,0,0" />
+        </Style>
+
+        <!-- Save: solid accent only when there is something to save; otherwise quiet grey text. -->
+        <Style x:Key="ToolbarSaveButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarTextButtonStyle}">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorDark1BrushKey}}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorDark2BrushKey}}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource PrimaryTextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Background" Value="Transparent" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="Transparent" />
+                                <Setter Property="Foreground" Value="{DynamicResource FaintTextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Find bar: a rounded field that takes the accent border while anything inside it has focus. -->
+        <Style x:Key="FindFieldStyle" TargetType="Border">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="{DynamicResource ControlBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- The text inside a find field: no box of its own. -->
+        <Style x:Key="FindFieldTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Background="Transparent"
+                                      VerticalAlignment="Center"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Aa and ab inside the find field. -->
+        <Style x:Key="FindOptionToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource IconToggleButtonStyle}">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+
+        <!-- Replace and Replace all: quiet text buttons the height of the field. -->
+        <Style x:Key="FindActionButtonStyle" TargetType="Button" BasedOn="{StaticResource TextActionButtonStyle}">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+
+        <Style x:Key="TreeExpanderStyle" TargetType="ToggleButton">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="Transparent">
+                            <TextBlock x:Name="Chevron"
+                                       Text="&#xE76C;"
+                                       FontFamily="{StaticResource IconFont}"
+                                       FontSize="9"
+                                       Foreground="{DynamicResource FaintTextBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       RenderTransformOrigin="0.5,0.5">
+                                <TextBlock.RenderTransform>
+                                    <RotateTransform x:Name="ChevronRotation" Angle="0" />
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chevron" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <RotateTransform Angle="90" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chevron" Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FileOnlyMenuItemStyle" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FileOnlySeparatorStyle" TargetType="Separator" BasedOn="{StaticResource {x:Type Separator}}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FolderOnlyMenuItemStyle" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsDirectory}" Value="False">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!--
+            Shared by tree rows and the folder header; the DataContext is the FileSystemItem.
+            Files:   Edit, Open in new window | Show in File Explorer, Copy path (Markdown), Copy path | New file | Rename, Delete (destructive last).
+            Folders: New file | Show in File Explorer, Copy path.
+        -->
+        <ContextMenu x:Key="TreeItemContextMenu" x:Shared="False" Opened="TreeItemContextMenu_Opened">
+            <MenuItem Header="Edit" InputGestureText="Ctrl+E" Style="{StaticResource FileOnlyMenuItemStyle}" Click="TreeEdit_Click">
+                <MenuItem.Icon><TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="14" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Open in new window" Style="{StaticResource FileOnlyMenuItemStyle}" Click="TreeOpenInNewWindow_Click">
+                <MenuItem.Icon><TextBlock Text="&#xE8A7;" FontFamily="{StaticResource IconFont}" FontSize="14" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="New file…" Style="{StaticResource FolderOnlyMenuItemStyle}" Click="TreeNewFile_Click">
+                <MenuItem.Icon><TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="14" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="Show in File Explorer" Click="TreeShowInExplorer_Click">
+                <MenuItem.Icon><TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" FontSize="14" /></MenuItem.Icon>
+            </MenuItem>
+            <!-- Hidden in TreeItemContextMenu_Opened when the file is outside the open folder. -->
+            <MenuItem Header="Copy path (Markdown)" Tag="CopyMarkdownPath" Style="{StaticResource FileOnlyMenuItemStyle}" Click="TreeCopyMarkdownPath_Click">
+                <MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" FontSize="14" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Copy path" Click="TreeCopyPath_Click">
+                <MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" FontSize="14" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator Style="{StaticResource FileOnlySeparatorStyle}" />
+            <MenuItem Header="New file…" Style="{StaticResource FileOnlyMenuItemStyle}" Click="TreeNewFile_Click">
+                <MenuItem.Icon><TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="14" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator Style="{StaticResource FileOnlySeparatorStyle}" />
+            <MenuItem Header="Rename…" InputGestureText="F2" Style="{StaticResource FileOnlyMenuItemStyle}" Click="TreeRename_Click">
+                <MenuItem.Icon><TextBlock Text="&#xE8AC;" FontFamily="{StaticResource IconFont}" FontSize="14" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Delete" InputGestureText="Del" Style="{StaticResource FileOnlyMenuItemStyle}" Click="TreeDelete_Click">
+                <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="14" /></MenuItem.Icon>
+            </MenuItem>
+        </ContextMenu>
+
         <Style x:Key="TreeItemContainerStyle" TargetType="{x:Type TreeViewItem}">
+            <Setter Property="ContextMenu" Value="{StaticResource TreeItemContextMenu}" />
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
             <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type TreeViewItem}">
+                        <StackPanel>
+                            <Border x:Name="Row"
+                                    Background="Transparent"
+                                    CornerRadius="6"
+                                    MinHeight="30"
+                                    Margin="0,1"
+                                    SnapsToDevicePixels="True">
+                                <Grid>
+                                    <Border x:Name="SelectionBar"
+                                            Width="3"
+                                            Height="14"
+                                            CornerRadius="1.5"
+                                            HorizontalAlignment="Left"
+                                            Background="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}"
+                                            Visibility="Collapsed" />
+                                    <DockPanel Margin="{Binding RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TreeIndent}}">
+                                        <ToggleButton x:Name="Expander"
+                                                      DockPanel.Dock="Left"
+                                                      Margin="4,0,0,0"
+                                                      Style="{StaticResource TreeExpanderStyle}"
+                                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                                        <ContentPresenter x:Name="PART_Header"
+                                                          ContentSource="Header"
+                                                          Margin="2,0,8,0"
+                                                          VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                            <Grid x:Name="ItemsHost">
+                                <!-- Indent guide under the expander, linking a folder to its children. -->
+                                <Rectangle Width="1"
+                                           HorizontalAlignment="Left"
+                                           Fill="{DynamicResource IndentGuideBrush}"
+                                           Margin="{Binding RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TreeIndent}, ConverterParameter=14}" />
+                                <ItemsPresenter />
+                            </Grid>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsDirectory}" Value="False">
+                                <Setter TargetName="Expander" Property="Visibility" Value="Hidden" />
+                            </DataTrigger>
+                            <Trigger Property="IsExpanded" Value="False">
+                                <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                            <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                            </Trigger>
+                            <!-- Keep the row marked while its context menu is open. -->
+                            <DataTrigger Binding="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                            </DataTrigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource SelectedRowBrush}" />
+                                <Setter TargetName="SelectionBar" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="PART_Header" Property="TextElement.FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The open folder itself: a section header that is always expanded. -->
+        <Style x:Key="TreeRootContainerStyle" TargetType="{x:Type TreeViewItem}">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource TreeItemContainerStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type TreeViewItem}">
+                        <StackPanel>
+                            <Grid Height="34" Margin="0,0,0,2" Background="Transparent"
+                                  ContextMenu="{StaticResource TreeItemContextMenu}">
+                                <TextBlock Text="{Binding Name}"
+                                           Margin="10,0,100,0"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource MutedTextBrush}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center"
+                                           ToolTip="{Binding FullPath}" />
+                                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Margin="0,0,2,0">
+                                    <Button Width="28" Height="28"
+                                            Style="{StaticResource IconButtonStyle}"
+                                            ToolTip="Search in folder (Ctrl+Shift+F)"
+                                            AutomationProperties.AutomationId="SearchInFolderButton"
+                                            AutomationProperties.Name="Search in folder"
+                                            AutomationProperties.AcceleratorKey="Ctrl+Shift+F"
+                                            Click="ToggleSearch_Click">
+                                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" />
+                                    </Button>
+                                    <Button Width="28" Height="28"
+                                            Style="{StaticResource IconButtonStyle}"
+                                            ToolTip="New file"
+                                            AutomationProperties.Name="New file"
+                                            Click="TreeNewFile_Click">
+                                        <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="13" />
+                                    </Button>
+                                    <Button Width="28" Height="28"
+                                            Style="{StaticResource IconButtonStyle}"
+                                            ToolTip="Collapse all folders"
+                                            AutomationProperties.Name="Collapse all folders"
+                                            Click="CollapseAllFolders_Click">
+                                        <TextBlock Text="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="11" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            <ItemsPresenter />
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <HierarchicalDataTemplate DataType="{x:Type local:FileSystemItem}"
                                   ItemsSource="{Binding Children}">
-            <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
-                <TextBlock Text="{Binding Glyph}"
-                           FontFamily="Segoe MDL2 Assets"
-                           FontSize="15"
-                           Width="23"
-                           Foreground="{Binding GlyphBrush}"
-                           VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal">
+                <Grid VerticalAlignment="Center">
+                    <Control x:Name="FolderIcon" Style="{StaticResource FolderIconStyle}" Visibility="Collapsed" />
+                    <Control x:Name="FileIcon" Style="{StaticResource FileIconStyle}" />
+                </Grid>
                 <TextBlock Text="{Binding Name}"
-                           Margin="4,0,0,0"
+                           Margin="8,0,0,0"
+                           TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center" />
             </StackPanel>
+            <HierarchicalDataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                    <Setter TargetName="FolderIcon" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="FileIcon" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </HierarchicalDataTemplate.Triggers>
         </HierarchicalDataTemplate>
     </Window.Resources>
 
-    <DockPanel>
-        <Border DockPanel.Dock="Top" Visibility="{Binding FolderTabsVisibility}"
-                Background="{StaticResource TabStripBackground}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
-            <DockPanel Margin="8,6,8,0">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,4">
-                    <Button Style="{StaticResource IconButtonStyle}"
-                            ToolTip="Open folder in a new tab" AutomationProperties.Name="Add folder tab"
-                            Click="OpenFolder_Click">
-                        <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
-                    </Button>
-                    <Button Style="{StaticResource IconButtonStyle}"
-                            ToolTip="Settings" AutomationProperties.Name="Settings"
-                            Click="Settings_Click">
-                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
-                    </Button>
-                </StackPanel>
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{Binding FolderTabs}">
+    <Grid>
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Style.Triggers>
+                    <!-- A maximized window overhangs the screen by its resize border; keep content on screen. -->
+                    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                        <Setter Property="Margin" Value="7,7,7,0" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Grid.Style>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Title bar: tabs live here; empty space drags the window. -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="140" />
+            </Grid.ColumnDefinitions>
+
+            <Image Source="markdown-reader.ico" Width="16" Height="16"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   RenderOptions.BitmapScalingMode="HighQuality" />
+
+            <DockPanel Grid.Column="1" LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left"
+                           Visibility="{Binding TitleBarAppNameVisibility}"
+                           Text="Markdown Reader"
+                           FontSize="12"
+                           Foreground="{DynamicResource MutedTextBrush}"
+                           VerticalAlignment="Center" />
+
+                <!-- Folder tabs (folder tab mode). -->
+                <ScrollViewer DockPanel.Dock="Left"
+                              Visibility="{Binding FolderTabsVisibility}"
+                              WindowChrome.IsHitTestVisibleInChrome="True"
+                              VerticalAlignment="Bottom"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding FolderTabs}" local:TabReorder.IsEnabled="True">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
@@ -216,13 +783,13 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" Foreground="#C47B00"
-                                                       FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <Control Style="{StaticResource FolderIconStyle}" Width="16" Height="16"
+                                                     VerticalAlignment="Center" Margin="0,0,8,0" />
                                             <TextBlock Grid.Column="1" Text="{Binding Title}" Style="{StaticResource TabTitleStyle}" />
                                             <Button Grid.Column="2" Style="{StaticResource TabCloseButtonStyle}"
                                                     ToolTip="Close folder tab (Ctrl+F4)" AutomationProperties.Name="Close folder tab"
                                                     AutomationProperties.AcceleratorKey="Ctrl+F4" Click="CloseFolderTab_Click">
-                                                <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
+                                                <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="9" />
                                             </Button>
                                         </Grid>
                                     </Grid>
@@ -231,444 +798,709 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+                <Button DockPanel.Dock="Left"
+                        Visibility="{Binding FolderTabsVisibility}"
+                        Style="{StaticResource IconButtonStyle}"
+                        Width="32" Height="30" Margin="4,4,0,0"
+                        ToolTip="Open another folder" AutomationProperties.Name="Add folder tab"
+                        Click="AddFolderTab_Click">
+                    <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="12" />
+                </Button>
+
+                <!-- Document tabs (document tab mode). -->
+                <Button DockPanel.Dock="Left"
+                        Visibility="{Binding TitleBarDocumentTabsVisibility}"
+                        Style="{StaticResource IconButtonStyle}"
+                        Width="28" Height="30" Margin="0,4,2,0"
+                        ToolTip="Scroll tabs left"
+                        Click="ScrollTabsLeft_Click">
+                    <TextBlock Text="&#xE76B;" FontFamily="{StaticResource IconFont}" FontSize="10" />
+                </Button>
+                <ScrollViewer x:Name="TabScrollViewer"
+                              DockPanel.Dock="Left"
+                              Visibility="{Binding TitleBarDocumentTabsVisibility}"
+                              WindowChrome.IsHitTestVisibleInChrome="True"
+                              VerticalAlignment="Bottom"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled"
+                              PreviewMouseWheel="TabScrollViewer_PreviewMouseWheel">
+                    <ItemsControl ItemsSource="{Binding OpenDocuments}" local:TabReorder.IsEnabled="True">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TabChromeStyle}"
+                                        ToolTip="{Binding DisplayTitle, Mode=OneWay}" MouseDown="Tab_MouseDown"
+                                        MouseRightButtonUp="DocumentTab_MouseRightButtonUp">
+                                    <Grid>
+                                        <Border Style="{StaticResource TabSeparatorStyle}" />
+                                        <Grid Margin="12,0,5,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Control Style="{StaticResource FileIconStyle}" Width="16" Height="16"
+                                                     VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding DisplayTitle}" Style="{StaticResource TabTitleStyle}" />
+                                            <Button Grid.Column="2" Style="{StaticResource TabCloseButtonStyle}"
+                                                    ToolTip="Close tab (Ctrl+F4)" AutomationProperties.Name="Close tab"
+                                                    AutomationProperties.AcceleratorKey="Ctrl+F4" Click="CloseTab_Click">
+                                                <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="9" />
+                                            </Button>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <Button DockPanel.Dock="Left"
+                        Visibility="{Binding TitleBarDocumentTabsVisibility}"
+                        Style="{StaticResource IconButtonStyle}"
+                        Width="28" Height="30" Margin="2,4,0,0"
+                        ToolTip="Scroll tabs right"
+                        Click="ScrollTabsRight_Click">
+                    <TextBlock Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="10" />
+                </Button>
             </DockPanel>
-        </Border>
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="38" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="FolderColumn" Width="365" MinWidth="240" />
-            <ColumnDefinition x:Name="FolderSplitterColumn" Width="4" />
-            <ColumnDefinition Width="*" MinWidth="380" />
-            <ColumnDefinition x:Name="SearchSplitterColumn" Width="0" MinWidth="0" />
-            <ColumnDefinition x:Name="SearchColumn" Width="0" MinWidth="0" />
-        </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="0" Grid.Column="0" Background="{StaticResource PanelBackground}"
-              Visibility="{Binding FolderViewVisibility}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-            <Border Grid.Row="0" Height="50" Visibility="{Binding FolderTabsVisibility}"
-                    BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="0,0,0,1">
-                <StackPanel Orientation="Horizontal" Margin="12,0,0,0">
-                    <Button Style="{StaticResource FolderNavigationButtonStyle}" IsEnabled="{Binding CanGoBack}"
-                            Click="Back_Click" ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
-                        <TextBlock Text="&#xE72B;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
-                    </Button>
-                    <Button Style="{StaticResource FolderNavigationButtonStyle}" IsEnabled="{Binding CanGoForward}"
-                            Click="Forward_Click" ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward">
-                        <TextBlock Text="&#xE72A;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
-                    </Button>
-                </StackPanel>
-            </Border>
-
-            <TreeView x:Name="FileTree" Grid.Row="1"
-                      ItemsSource="{Binding RootItems}"
-                      ItemContainerStyle="{StaticResource TreeItemContainerStyle}"
-                      SelectedItemChanged="FileTree_SelectedItemChanged"
-                      Background="{StaticResource PanelBackground}"
-                      BorderThickness="0"
-                      Padding="10,10,8,10"
-                      FontSize="15">
-                <TreeView.Style>
-                    <Style TargetType="{x:Type TreeView}">
-                        <Setter Property="Visibility" Value="Visible" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasFiles}" Value="False">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TreeView.Style>
-            </TreeView>
-
-            <TextBlock Grid.Row="1"
-                       Text="No files"
-                       Margin="18,16,18,0"
-                       Foreground="{StaticResource MutedTextBrush}">
-                <TextBlock.Style>
-                    <Style TargetType="{x:Type TextBlock}">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasFiles}" Value="False">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
+            <Button Grid.Column="2"
+                    Style="{StaticResource IconButtonStyle}"
+                    Width="38" Height="32" Margin="0,0,4,0"
+                    ToolTip="Settings" AutomationProperties.Name="Settings"
+                    Click="Settings_Click">
+                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15" />
+            </Button>
         </Grid>
 
-        <GridSplitter Grid.Row="0"
-                      Grid.Column="1"
-                      Visibility="{Binding FolderViewVisibility}"
-                      Width="4"
-                      HorizontalAlignment="Stretch"
-                      Background="#E2E2E2" />
+        <!-- Body: a light layer over the backdrop, with the document on a white card. -->
+        <Grid Grid.Row="1" Background="{DynamicResource LayerBackground}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="FolderColumn" Width="365" MinWidth="240" />
+                <ColumnDefinition x:Name="FolderSplitterColumn" Width="4" />
+                <ColumnDefinition Width="*" MinWidth="380" />
+                <ColumnDefinition x:Name="SearchSplitterColumn" Width="0" MinWidth="0" />
+                <ColumnDefinition x:Name="SearchColumn" Width="0" MinWidth="0" />
+            </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="0" Grid.Column="2" Background="White">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="50" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+            <Grid Grid.Column="0" Visibility="{Binding FolderViewVisibility}">
+                <TreeView x:Name="FileTree"
+                          ItemsSource="{Binding RootItems}"
+                          ItemContainerStyle="{StaticResource TreeRootContainerStyle}"
+                          SelectedItemChanged="FileTree_SelectedItemChanged"
+                          PreviewKeyDown="FileTree_PreviewKeyDown"
+                          Background="Transparent"
+                          BorderThickness="0"
+                          Padding="6,6,4,10"
+                          FontSize="13.5"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <TreeView.Style>
+                        <Style TargetType="{x:Type TreeView}" BasedOn="{StaticResource {x:Type TreeView}}">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasFiles}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TreeView.Style>
+                </TreeView>
 
-            <Border Grid.Row="0"
-                    BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="0,0,0,1">
+                <TextBlock Text="No files"
+                           Margin="18,16,18,0"
+                           Foreground="{DynamicResource MutedTextBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasFiles}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+
+            <GridSplitter Grid.Column="1"
+                          Visibility="{Binding FolderViewVisibility}"
+                          Width="4"
+                          HorizontalAlignment="Stretch"
+                          Background="Transparent"
+                          Focusable="False" />
+
+            <Border Grid.Column="2"
+                    Background="{DynamicResource CardBackground}"
+                    BorderBrush="{DynamicResource BorderBrush}">
                 <Border.Style>
                     <Style TargetType="Border">
-                        <Setter Property="Background" Value="#FAFAFA" />
+                        <Setter Property="CornerRadius" Value="8,0,0,0" />
+                        <Setter Property="BorderThickness" Value="1,1,0,0" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding DocumentTabsVisibility}" Value="Visible">
-                                <Setter Property="Background" Value="{StaticResource TabStripBackground}" />
+                            <DataTrigger Binding="{Binding IsSearchVisible}" Value="True">
+                                <Setter Property="CornerRadius" Value="8,8,0,0" />
+                                <Setter Property="BorderThickness" Value="1,1,1,0" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsSingleDocumentMode}" Value="True">
+                                <Setter Property="CornerRadius" Value="0" />
+                                <Setter Property="BorderThickness" Value="0,1,0,0" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="{Binding TabArrowWidth}" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="{Binding TabArrowWidth}" />
-                        <ColumnDefinition Width="42" />
-                        <ColumnDefinition Width="42" />
-                        <ColumnDefinition Width="42" />
-                        <ColumnDefinition>
-                            <ColumnDefinition.Style>
-                                <Style TargetType="ColumnDefinition">
-                                    <Setter Property="Width" Value="42" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsFolderTabMode}" Value="True">
-                                            <Setter Property="Width" Value="0" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ColumnDefinition.Style>
-                        </ColumnDefinition>
-                    </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0"
-                            Visibility="{Binding DocumentTabsVisibility}"
-                            Style="{StaticResource IconButtonStyle}"
-                            ToolTip="Scroll tabs left"
-                            Click="ScrollTabsLeft_Click">
-                        <TextBlock Text="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
-                    </Button>
-                    <ScrollViewer x:Name="TabScrollViewer"
-                                  Grid.Column="1"
-                                  VerticalAlignment="Bottom"
-                                  Visibility="{Binding DocumentTabsVisibility}"
-                                  HorizontalScrollBarVisibility="Hidden"
-                                  VerticalScrollBarVisibility="Disabled"
-                                  PreviewMouseWheel="TabScrollViewer_PreviewMouseWheel">
-                        <ItemsControl ItemsSource="{Binding OpenDocuments}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource TabChromeStyle}"
-                                            ToolTip="{Binding DisplayTitle, Mode=OneWay}" MouseDown="Tab_MouseDown">
-                                        <Grid>
-                                            <Border Style="{StaticResource TabSeparatorStyle}" />
-                                            <Grid Margin="12,0,5,0">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" Foreground="{Binding GlyphBrush}"
-                                                           FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                                <TextBlock Grid.Column="1" Text="{Binding DisplayTitle}" Style="{StaticResource TabTitleStyle}" />
-                                                <Button Grid.Column="2" Style="{StaticResource TabCloseButtonStyle}"
-                                                        ToolTip="Close tab (Ctrl+F4)" AutomationProperties.Name="Close tab"
-                                                        AutomationProperties.AcceleratorKey="Ctrl+F4" Click="CloseTab_Click">
-                                                    <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
-                                                </Button>
-                                            </Grid>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                    <Grid Grid.Column="1" ToolTip="{Binding ActiveDocument.FullPath}"
-                          Visibility="{Binding DocumentTitleVisibility}" Margin="18,0,12,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="22" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding ActiveDocument.Glyph}"
-                                   FontFamily="Segoe MDL2 Assets"
-                                   Foreground="{Binding ActiveDocument.GlyphBrush}"
-                                   FontSize="14" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding ActiveDocument.DisplayTitle}"
-                                   VerticalAlignment="Center" FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis" />
-                    </Grid>
-                    <Button Grid.Column="2"
-                            Visibility="{Binding DocumentTabsVisibility}"
-                            Style="{StaticResource IconButtonStyle}"
-                            ToolTip="Scroll tabs right"
-                            Click="ScrollTabsRight_Click">
-                        <TextBlock Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
-                    </Button>
-                    <Button x:Name="TabOverflowButton"
-                            Grid.Column="3"
-                            Style="{StaticResource IconButtonStyle}"
-                            ToolTip="{Binding DocumentMenuToolTip}"
-                            AutomationProperties.Name="{Binding DocumentMenuToolTip}"
-                            Click="TabOverflow_Click">
-                        <TextBlock Text="&#xE712;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
-                    </Button>
-                    <Button Grid.Column="4"
-                            ToolTip="Edit (Ctrl+E)"
-                            AutomationProperties.AutomationId="EditDocumentButton"
-                            AutomationProperties.Name="Edit"
-                            AutomationProperties.AcceleratorKey="Ctrl+E"
-                            IsEnabled="{Binding CanEditActiveDocument}"
-                            Click="EditDocument_Click">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
-                                <Style.Triggers>
-                                    <Trigger Property="IsEnabled" Value="False">
-                                        <Setter Property="Opacity" Value="0.4" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
-                    </Button>
-                    <Button Grid.Column="5"
-                            Style="{StaticResource IconButtonStyle}"
-                            ToolTip="Show or hide search"
-                            Click="ToggleSearch_Click">
-                        <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
-                    </Button>
-                    <Button Grid.Column="6"
-                            ToolTip="Settings"
-                            AutomationProperties.Name="Settings"
-                            Click="Settings_Click">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsFolderTabMode}" Value="True">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="16" />
-                    </Button>
-                </Grid>
-            </Border>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="48" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
-            <wv2:WebView2 x:Name="MarkdownPreview"
-                          Grid.Row="1"
-                          Visibility="{Binding PreviewVisibility}"
-                          NavigationStarting="MarkdownPreview_NavigationStarting" />
+                    <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                        <Grid Margin="8,0,10,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Row="1" Visibility="{Binding EmptyFolderVisibility}"
-                        HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="Open a folder to start reading" FontSize="22" Margin="0,0,0,18" />
-                <Button Content="Open Folder" Padding="24,10" HorizontalAlignment="Center" Click="OpenFolder_Click" />
-            </StackPanel>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Visibility="{Binding FolderTabsVisibility}" Margin="0,0,6,0">
+                                <Button Style="{StaticResource NavigationButtonStyle}" IsEnabled="{Binding CanGoBack}"
+                                        Click="Back_Click" ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
+                                    <TextBlock Text="&#xE72B;" FontFamily="{StaticResource IconFont}" FontSize="14" />
+                                </Button>
+                                <Button Style="{StaticResource NavigationButtonStyle}" IsEnabled="{Binding CanGoForward}"
+                                        Click="Forward_Click" ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward">
+                                    <TextBlock Text="&#xE72A;" FontFamily="{StaticResource IconFont}" FontSize="14" />
+                                </Button>
+                            </StackPanel>
 
-            <ItemsControl Grid.Row="1"
-                          ItemsSource="{Binding OpenDocuments}"
-                          HorizontalContentAlignment="Stretch"
-                          VerticalContentAlignment="Stretch"
-                          Visibility="{Binding EditorVisibility}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <Grid />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Grid Background="White">
-                            <Grid.Style>
-                                <Style TargetType="Grid">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <MultiDataTrigger>
-                                            <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding IsEditor}" Value="True" />
-                                                <Condition Binding="{Binding IsActive}" Value="True" />
-                                            </MultiDataTrigger.Conditions>
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </MultiDataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Grid.Style>
+                            <!-- Breadcrumb: parent folders, then the document name. -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                        Margin="8,0,12,0" ToolTip="{Binding FileStatus}" Background="Transparent">
+                                <ItemsControl ItemsSource="{Binding BreadcrumbParents}" VerticalAlignment="Center" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding}" FontSize="13" Foreground="{DynamicResource MutedTextBrush}"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="8"
+                                                           Foreground="{DynamicResource FaintTextBrush}"
+                                                           Margin="8,1,8,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding BreadcrumbCurrent}" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <!-- Unsaved changes. -->
+                                <Ellipse Width="7" Height="7" Margin="7,1,0,0" VerticalAlignment="Center"
+                                         Fill="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}"
+                                         ToolTip="Unsaved changes">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ActiveDocument.IsDirty}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                            </StackPanel>
+
+
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button ToolTip="Edit (Ctrl+E)"
+                                        AutomationProperties.AutomationId="EditDocumentButton"
+                                        AutomationProperties.Name="Edit"
+                                        AutomationProperties.AcceleratorKey="Ctrl+E"
+                                        IsEnabled="{Binding CanEditActiveDocument}"
+                                        Click="EditDocument_Click">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource NavigationButtonStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EditorVisibility}" Value="Visible">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="15" />
+                                </Button>
+
+                                <!-- Editing: [Undo, Word wrap] | [Save, Done] replace the Edit button. -->
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding EditorVisibility}"
+                                            VerticalAlignment="Center">
+                                    <Button Style="{StaticResource IconButtonStyle}"
+                                            ToolTip="Undo (Ctrl+Z)"
+                                            AutomationProperties.AutomationId="EditorUndoButton"
+                                            AutomationProperties.Name="Undo"
+                                            Click="EditorUndo_Click">
+                                        <TextBlock Text="&#xE7A7;" FontFamily="{StaticResource IconFont}" FontSize="15" />
+                                    </Button>
+                                    <ToggleButton Style="{StaticResource ToolbarToggleButtonStyle}"
+                                                  IsChecked="{Binding ActiveDocument.WordWrap, Mode=TwoWay}"
+                                                  ToolTip="Word wrap"
+                                                  AutomationProperties.Name="Word wrap">
+                                        <TextBlock Text="&#xE751;" FontFamily="{StaticResource IconFont}" FontSize="14" />
+                                    </ToggleButton>
+                                    <Border Width="1" Height="20" Margin="8,0" Background="{DynamicResource BorderBrush}" />
+                                    <Button Content="Save"
+                                            ToolTip="Save (Ctrl+S)"
+                                            AutomationProperties.AutomationId="EditorSaveButton"
+                                            Style="{StaticResource ToolbarSaveButtonStyle}"
+                                            IsEnabled="{Binding ActiveDocument.IsDirty}"
+                                            Click="EditorSave_Click" />
+                                    <Button Content="Done"
+                                            ToolTip="Close the editor (Esc)"
+                                            AutomationProperties.AutomationId="EditorDoneButton"
+                                            AutomationProperties.Name="Close editor"
+                                            Style="{StaticResource ToolbarTextButtonStyle}"
+                                            Click="EditorDone_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                            <!-- Find and the menu always end the bar, in both modes. -->
+                            <Border Grid.Column="4" Width="1" Height="20" Margin="8,0" Background="{DynamicResource BorderBrush}" />
+                            <!-- Finds in the open document; the folder-wide search lives in the folder pane. -->
+                            <Button Grid.Column="5"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    ToolTip="Find in file (Ctrl+F)"
+                                    AutomationProperties.AutomationId="FindInFileButton"
+                                    AutomationProperties.Name="Find in file"
+                                    AutomationProperties.AcceleratorKey="Ctrl+F"
+                                    IsEnabled="{Binding CanFindInActiveDocument}"
+                                    Click="FindInFile_Click">
+                                <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="15" />
+                            </Button>
+                            <Button x:Name="TabOverflowButton"
+                                    Grid.Column="6"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    ToolTip="{Binding DocumentMenuToolTip}"
+                                    AutomationProperties.Name="{Binding DocumentMenuToolTip}"
+                                    Click="TabOverflow_Click">
+                                <TextBlock Text="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="15" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Find in file. A row of its own, not an overlay: nothing WPF can draw over the WebView2 preview.
+                         One compact group at the right, under the header's find button: [field with options] count ↑ ↓ ×.
+                         The preview searches the page as shown; the editor searches the raw text and can replace. -->
+                    <Border x:Name="FindBar"
+                            Grid.Row="1"
+                            Visibility="Collapsed"
+                            Background="{DynamicResource DialogInsetBackground}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="10,7,12,7"
+                            PreviewKeyDown="FindBar_PreviewKeyDown">
+                        <Grid HorizontalAlignment="Right">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="320" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="46" />
-                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <Border Grid.Row="0"
-                                    BorderBrush="{StaticResource BorderBrush}"
-                                    BorderThickness="0,0,0,1"
-                                    Background="#FAFAFA">
-                                <Grid Margin="14,0">
-                                    <CheckBox Content="Word wrap"
-                                              VerticalAlignment="Center"
-                                              ToolTip="Wrap long lines to fit the editor"
-                                              AutomationProperties.Name="Word wrap"
-                                              IsChecked="{Binding WordWrap, Mode=TwoWay}" />
-                                    <StackPanel Orientation="Horizontal"
-                                                HorizontalAlignment="Right"
-                                                VerticalAlignment="Center">
-                                        <Button Content="Undo"
-                                                ToolTip="Undo (Ctrl+Z)"
-                                                Style="{StaticResource EditorToolbarButtonStyle}"
-                                                Command="{x:Static ApplicationCommands.Undo}"
-                                                CommandTarget="{Binding ElementName=EditorTextBox}" />
-                                        <Button Content="Save"
-                                                ToolTip="Save (Ctrl+S)"
-                                                Style="{StaticResource EditorToolbarButtonStyle}"
-                                                IsEnabled="{Binding IsDirty}"
-                                                Click="SaveEditor_Click" />
-                                        <Button ToolTip="Close editor"
-                                                AutomationProperties.Name="Close editor"
-                                                Style="{StaticResource IconButtonStyle}"
-                                                Width="30"
-                                                Height="30"
-                                                Margin="8,0,0,0"
-                                                Click="CloseEditor_Click">
-                                            <TextBlock Text="&#xE711;"
-                                                       FontFamily="Segoe MDL2 Assets"
-                                                       FontSize="11" />
-                                        </Button>
+                            <ToggleButton x:Name="FindReplaceToggle"
+                                          Grid.Row="0" Grid.Column="0"
+                                          Height="30" Margin="0,0,2,0"
+                                          Style="{StaticResource TreeExpanderStyle}"
+                                          ToolTip="Show or hide replace (Ctrl+H)"
+                                          AutomationProperties.Name="Toggle replace"
+                                          Checked="FindReplaceToggle_Changed"
+                                          Unchecked="FindReplaceToggle_Changed" />
+
+                            <!-- The find field: icon, text, and the two options inside the box. -->
+                            <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource FindFieldStyle}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="28" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                               Foreground="{DynamicResource FaintTextBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBox x:Name="FindTextBox"
+                                             Grid.Column="1"
+                                             Style="{StaticResource FindFieldTextBoxStyle}"
+                                             AutomationProperties.AutomationId="FindTextBox"
+                                             AutomationProperties.Name="Find"
+                                             TextChanged="FindTextBox_TextChanged" />
+                                    <TextBlock Grid.Column="1" Text="Find in file" Margin="2,0,0,0" VerticalAlignment="Center"
+                                               IsHitTestVisible="False" Foreground="{DynamicResource FaintTextBrush}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text.Length, ElementName=FindTextBox}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,3,0">
+                                        <ToggleButton x:Name="FindMatchCaseToggle"
+                                                      Style="{StaticResource FindOptionToggleStyle}"
+                                                      ToolTip="Match case (Alt+C)"
+                                                      AutomationProperties.Name="Match case"
+                                                      Checked="FindOption_Changed"
+                                                      Unchecked="FindOption_Changed">
+                                            <TextBlock Text="Aa" FontSize="12" />
+                                        </ToggleButton>
+                                        <ToggleButton x:Name="FindWholeWordToggle"
+                                                      Margin="1,0,0,0"
+                                                      Style="{StaticResource FindOptionToggleStyle}"
+                                                      ToolTip="Whole word (Alt+W)"
+                                                      AutomationProperties.Name="Whole word"
+                                                      Checked="FindOption_Changed"
+                                                      Unchecked="FindOption_Changed">
+                                            <TextBlock Text="ab" FontSize="12" TextDecorations="Underline" />
+                                        </ToggleButton>
                                     </StackPanel>
                                 </Grid>
                             </Border>
 
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Background="#FAFAFA"
-                                        BorderBrush="{StaticResource BorderBrush}"
-                                        BorderThickness="0,0,1,0">
-                                    <local:LineNumberGutter Editor="{Binding ElementName=EditorTextBox}" />
-                                </Border>
-                                <TextBox x:Name="EditorTextBox"
-                                         Grid.Column="1"
-                                         IsVisibleChanged="EditorTextBox_IsVisibleChanged"
-                                         SelectionChanged="EditorSelectionChanged"
-                                         ScrollViewer.ScrollChanged="EditorScrollChanged"
-                                         Text="{Binding EditableContent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                         AcceptsReturn="True"
-                                         AcceptsTab="True"
-                                         IsUndoEnabled="True"
-                                         UndoLimit="100"
-                                         VerticalScrollBarVisibility="Auto"
-                                         FontFamily="Cascadia Mono, Consolas"
-                                         FontSize="15"
-                                         Padding="16,14"
-                                         BorderThickness="0"
-                                         SpellCheck.IsEnabled="False">
-                                    <TextBox.Style>
-                                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                                            <Setter Property="TextWrapping" Value="NoWrap" />
-                                            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+                            <!-- Count, then previous / next, then close. -->
+                            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="FindStatusText"
+                                           AutomationProperties.AutomationId="FindStatus"
+                                           Width="72"
+                                           Margin="10,0,2,0"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource MutedTextBrush}"
+                                           VerticalAlignment="Center" />
+                                <Button x:Name="FindPreviousButton"
+                                        Width="28" Height="28"
+                                        Style="{StaticResource IconButtonStyle}"
+                                        ToolTip="Previous match (Shift+Enter)"
+                                        AutomationProperties.Name="Previous match"
+                                        IsEnabled="False"
+                                        Click="FindPrevious_Click">
+                                    <TextBlock Text="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="11" />
+                                </Button>
+                                <Button x:Name="FindNextButton"
+                                        Width="28" Height="28"
+                                        Style="{StaticResource IconButtonStyle}"
+                                        ToolTip="Next match (Enter)"
+                                        AutomationProperties.Name="Next match"
+                                        IsEnabled="False"
+                                        Click="FindNext_Click">
+                                    <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="11" />
+                                </Button>
+                                <Border Width="1" Height="16" Margin="6,0" Background="{DynamicResource BorderBrush}" />
+                                <Button Width="28" Height="28"
+                                        Style="{StaticResource IconButtonStyle}"
+                                        ToolTip="Close (Esc)"
+                                        AutomationProperties.AutomationId="FindCloseButton"
+                                        AutomationProperties.Name="Close find"
+                                        Click="FindClose_Click">
+                                    <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="10" />
+                                </Button>
+                            </StackPanel>
+
+                            <!-- Replace: the editor only. Same field, lined up under the find field. -->
+                            <Border x:Name="ReplaceRow" Grid.Row="1" Grid.Column="1" Margin="0,6,0,0"
+                                    Style="{StaticResource FindFieldStyle}" Visibility="Collapsed">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="28" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ReplaceTextBox"
+                                             Grid.Column="1"
+                                             Style="{StaticResource FindFieldTextBoxStyle}"
+                                             AutomationProperties.AutomationId="ReplaceTextBox"
+                                             AutomationProperties.Name="Replace" />
+                                    <TextBlock Grid.Column="1" Text="Replace with" Margin="2,0,0,0" VerticalAlignment="Center"
+                                               IsHitTestVisible="False" Foreground="{DynamicResource FaintTextBrush}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text.Length, ElementName=ReplaceTextBox}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                            </Border>
+                            <StackPanel x:Name="ReplaceButtons" Grid.Row="1" Grid.Column="2" Orientation="Horizontal"
+                                        Margin="6,6,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                <Button x:Name="ReplaceButton"
+                                        Content="Replace"
+                                        ToolTip="Replace this match (Enter)"
+                                        AutomationProperties.AutomationId="ReplaceButton"
+                                        Style="{StaticResource FindActionButtonStyle}"
+                                        IsEnabled="False"
+                                        Click="Replace_Click" />
+                                <Button x:Name="ReplaceAllButton"
+                                        Content="Replace all"
+                                        ToolTip="Replace every match (Ctrl+Alt+Enter)"
+                                        AutomationProperties.AutomationId="ReplaceAllButton"
+                                        Style="{StaticResource FindActionButtonStyle}"
+                                        IsEnabled="False"
+                                        Click="ReplaceAll_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <wv2:WebView2 x:Name="MarkdownPreview"
+                                  Grid.Row="2"
+                                  Margin="0,0,0,0"
+                                  DefaultBackgroundColor="White"
+                                  Visibility="{Binding PreviewVisibility}"
+                                  NavigationStarting="MarkdownPreview_NavigationStarting" />
+
+                    <ItemsControl Grid.Row="2"
+                                  ItemsSource="{Binding OpenDocuments}"
+                                  HorizontalContentAlignment="Stretch"
+                                  VerticalContentAlignment="Stretch"
+                                  Visibility="{Binding EditorVisibility}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Grid />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Background="{DynamicResource EditorBackground}">
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
+                                            <Setter Property="Visibility" Value="Collapsed" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding WordWrap}" Value="True">
-                                                    <Setter Property="TextWrapping" Value="Wrap" />
-                                                    <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
-                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsEditor}" Value="True" />
+                                                        <Condition Binding="{Binding IsActive}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </TextBox.Style>
-                                </TextBox>
-                            </Grid>
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </Grid>
+                                    </Grid.Style>
+                                    <!-- [line numbers][text]; wrapped lines always use the full window width. -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <local:LineNumberGutter Grid.Column="0" Editor="{Binding ElementName=EditorTextBox}" />
+                                        <!-- Paints the coloured text and current line behind the transparent TextBox text. -->
+                                        <local:EditorHighlighter Grid.Column="1"
+                                                                 Editor="{Binding ElementName=EditorTextBox}"
+                                                                 Kind="{Binding Kind}" />
+                                        <TextBox x:Name="EditorTextBox"
+                                                 Grid.Column="1"
+                                                 IsVisibleChanged="EditorTextBox_IsVisibleChanged"
+                                                 SelectionChanged="EditorSelectionChanged"
+                                                 ScrollViewer.ScrollChanged="EditorScrollChanged"
+                                                 Text="{Binding EditableContent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.AutomationId="EditorTextBox"
+                                                 AutomationProperties.Name="Editor"
+                                                 AcceptsReturn="True"
+                                                 AcceptsTab="True"
+                                                 IsUndoEnabled="True"
+                                                 UndoLimit="100"
+                                                 VerticalScrollBarVisibility="Auto"
+                                                 FontFamily="Cascadia Mono, Consolas"
+                                                 FontSize="13.5"
+                                                 Foreground="Transparent"
+                                                 CaretBrush="{DynamicResource PrimaryTextBrush}"
+                                                 SelectionBrush="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}"
+                                                 SelectionOpacity="0.25"
+                                                 Background="Transparent"
+                                                 Padding="2,16,24,16"
+                                                 BorderThickness="0"
+                                                 SpellCheck.IsEnabled="False">
+                                            <TextBox.Style>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="TextWrapping" Value="NoWrap" />
+                                                    <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+                                                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <!-- No border, background or focus underline: the text layer shows through. -->
+                                                            <ControlTemplate TargetType="TextBox">
+                                                                <ScrollViewer x:Name="PART_ContentHost"
+                                                                              Focusable="False"
+                                                                              Background="Transparent"
+                                                                              Padding="{TemplateBinding Padding}"
+                                                                              HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
+                                                                              VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}" />
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding WordWrap}" Value="True">
+                                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                                            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBox.Style>
+                                        </TextBox>
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
-        <GridSplitter Grid.Row="0"
-                      Grid.Column="3"
-                      Width="4"
-                      HorizontalAlignment="Stretch"
-                      Background="#E2E2E2"
-                      Visibility="{Binding SearchVisibility}" />
-
-        <Grid Grid.Row="0"
-              Grid.Column="4"
-              Background="{StaticResource PanelBackground}"
-              Visibility="{Binding SearchVisibility}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="50" />
-                <RowDefinition Height="72" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-            <Border Grid.Row="0"
-                    BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="0,0,0,1">
-                <Grid>
-                    <TextBlock Text="Search" Style="{StaticResource PanelTitleStyle}" />
-                    <Button HorizontalAlignment="Right"
-                            Margin="0,0,10,0"
-                            Style="{StaticResource IconButtonStyle}"
-                            ToolTip="Hide search"
-                            Click="ToggleSearch_Click">
-                        <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="12" />
-                    </Button>
+                    <!-- Status bar: details about the document, so the header holds only navigation and actions.
+                         Reading: word count and reading time. Editing: caret position and word count. -->
+                    <Border Grid.Row="3"
+                            Height="26"
+                            Visibility="{Binding StatusBarVisibility}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,1,0,0"
+                            Padding="14,0,16,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right"
+                                       Text="{Binding ActiveDocument.FileTypeLabel}"
+                                       AutomationProperties.AutomationId="StatusFileType"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource FaintTextBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding DocumentMeta}"
+                                       AutomationProperties.AutomationId="StatusDocumentDetails"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource FaintTextBrush}"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1" Margin="18,14,18,10">
-                <TextBox x:Name="SearchTextBox"
-                         Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.AutomationId="SearchBox"
-                         AutomationProperties.Name="Search"
-                         VerticalContentAlignment="Center"
-                         FontSize="18" />
-            </Grid>
+            <GridSplitter Grid.Column="3"
+                          Width="4"
+                          HorizontalAlignment="Stretch"
+                          Background="Transparent"
+                          Focusable="False"
+                          Visibility="{Binding SearchVisibility}" />
 
-            <Border Grid.Row="2"
-                    BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="0,1,0,0">
-                <TreeView x:Name="SearchTree" ItemsSource="{Binding SearchGroups}"
-                          Margin="18,10,0,18"
+            <Grid Grid.Column="4" Visibility="{Binding SearchVisibility}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="48" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
+                    <TextBlock Text="Search" Style="{StaticResource PanelTitleStyle}" />
+                    <Button HorizontalAlignment="Right"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource IconButtonStyle}"
+                            ToolTip="Hide search"
+                            AutomationProperties.Name="Hide search"
+                            Click="ToggleSearch_Click">
+                        <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="11" />
+                    </Button>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="14,0,14,0">
+                    <TextBox x:Name="SearchTextBox"
+                             Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.AutomationId="SearchBox"
+                             AutomationProperties.Name="Search"
+                             Padding="32,6,8,6"
+                             VerticalContentAlignment="Center" />
+                    <TextBlock Text="&#xE721;"
+                               FontFamily="{StaticResource IconFont}"
+                               FontSize="13"
+                               Foreground="{DynamicResource FaintTextBrush}"
+                               Margin="11,0,0,0"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False" />
+                </Grid>
+
+                <!-- Result count and collapse/expand all, just under the box. -->
+                <DockPanel Grid.Row="2" Margin="16,6,12,6" MinHeight="26">
+                    <Button DockPanel.Dock="Right"
+                            Width="26" Height="26"
+                            Style="{StaticResource IconButtonStyle}"
+                            ToolTip="Collapse or expand all files"
+                            AutomationProperties.Name="Collapse or expand all files"
+                            Click="SearchCollapseAll_Click">
+                        <TextBlock Text="&#xE70E;" FontFamily="{StaticResource IconFont}" FontSize="10" />
+                    </Button>
+                    <TextBlock Text="{Binding SearchFooter}"
+                               AutomationProperties.AutomationId="SearchFooter"
+                               FontSize="12"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                </DockPanel>
+
+                <TreeView x:Name="SearchTree" Grid.Row="3" ItemsSource="{Binding SearchGroups}"
+                          Margin="8,0,4,8"
                           Padding="0"
                           BorderThickness="0"
                           Background="Transparent"
                           HorizontalContentAlignment="Stretch"
-                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                           ScrollViewer.VerticalScrollBarVisibility="Auto"
                           ScrollViewer.CanContentScroll="True"
                           VirtualizingPanel.IsVirtualizing="True"
                           VirtualizingPanel.VirtualizationMode="Recycling"
                           VirtualizingPanel.ScrollUnit="Pixel">
                     <TreeView.Resources>
+                        <!-- A single result: no expander or indentation of its own. -->
                         <Style x:Key="SearchHitTreeItemStyle" TargetType="TreeViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Margin" Value="-20,0,0,0" />
-                            <Setter Property="Padding" Value="0" />
                             <Setter Property="Focusable" Value="False" />
                             <Setter Property="IsTabStop" Value="False" />
+                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="TreeViewItem">
+                                        <ContentPresenter ContentSource="Header" />
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
                         </Style>
 
                         <HierarchicalDataTemplate DataType="{x:Type local:SearchResultGroup}"
                                                   ItemsSource="{Binding Hits}"
                                                   ItemContainerStyle="{StaticResource SearchHitTreeItemStyle}">
-                            <TextBlock FontWeight="SemiBold">
-                                <Run Text="{Binding FileName, Mode=OneWay}" />
-                                <Run Text=" (" />
-                                <Run Text="{Binding Count, Mode=OneWay}" />
-                                <Run Text=")" />
-                            </TextBlock>
+                            <DockPanel ToolTip="{Binding FilePath}" Background="Transparent">
+                                <Border DockPanel.Dock="Right"
+                                        Background="{DynamicResource SelectedRowBrush}"
+                                        CornerRadius="9"
+                                        Padding="7,1"
+                                        Margin="8,0,0,0"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Count}" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" />
+                                </Border>
+                                <Control DockPanel.Dock="Left" Style="{StaticResource FileIconStyle}"
+                                         Width="16" Height="16" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding FileName}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
                         </HierarchicalDataTemplate>
 
                         <DataTemplate DataType="{x:Type local:SearchHit}">
@@ -676,63 +1508,70 @@
                                     Click="SearchHit_Click">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" MinWidth="18" />
+                                        <ColumnDefinition Width="30" />
                                         <ColumnDefinition Width="10" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding LineNumber}"
-                                               Foreground="#256FD7"
+                                               FontFamily="Cascadia Mono, Consolas"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource FaintTextBrush}"
                                                HorizontalAlignment="Right"
-                                               Margin="0,1,0,0" />
+                                               Margin="0,3,0,0" />
+                                    <!-- At most two lines; longer snippets end in an ellipsis. -->
                                     <local:HighlightTextBlock Grid.Column="2"
                                                               FullText="{Binding Snippet}"
                                                               Highlight="{Binding DataContext.SearchQuery, RelativeSource={RelativeSource AncestorType=Window}}"
                                                               TextWrapping="Wrap"
-                                                              Foreground="#242424" />
+                                                              TextTrimming="CharacterEllipsis"
+                                                              LineHeight="19"
+                                                              LineStackingStrategy="BlockLineHeight"
+                                                              MaxHeight="38"
+                                                              FontSize="13"
+                                                              Foreground="{DynamicResource SnippetTextBrush}" />
                                 </Grid>
                             </Button>
                         </DataTemplate>
                     </TreeView.Resources>
 
                     <TreeView.ItemContainerStyle>
+                        <!-- A file group: header row with chevron, then its results. -->
                         <Style TargetType="TreeViewItem">
-                            <Setter Property="IsExpanded" Value="True" />
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Margin" Value="0,0,18,16" />
-                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                             <Setter Property="Focusable" Value="False" />
                             <Setter Property="IsTabStop" Value="False" />
+                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                            <Setter Property="Margin" Value="0,0,8,6" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="TreeViewItem">
+                                        <StackPanel>
+                                            <Border x:Name="Row" Background="Transparent" CornerRadius="6" MinHeight="30">
+                                                <DockPanel>
+                                                    <ToggleButton DockPanel.Dock="Left"
+                                                                  Margin="2,0,2,0"
+                                                                  Style="{StaticResource TreeExpanderStyle}"
+                                                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                                                    <ContentPresenter ContentSource="Header" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                            </Border>
+                                            <ItemsPresenter x:Name="ItemsHost" />
+                                        </StackPanel>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsExpanded" Value="False">
+                                                <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed" />
+                                            </Trigger>
+                                            <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
                         </Style>
                     </TreeView.ItemContainerStyle>
                 </TreeView>
-            </Border>
+            </Grid>
         </Grid>
-
-        <Border Grid.Row="1"
-                Grid.Column="0"
-                Grid.ColumnSpan="4"
-                BorderBrush="{StaticResource BorderBrush}"
-                BorderThickness="0,1,0,0"
-                Background="#FAFAFA">
-            <TextBlock Text="{Binding FileStatus}"
-                       ToolTip="{Binding FileStatus}"
-                       TextTrimming="CharacterEllipsis"
-                       Margin="18,0,12,0"
-                       VerticalAlignment="Center"
-                       Foreground="#333333" />
-        </Border>
-        <Border Grid.Row="1"
-                Grid.Column="4"
-                BorderBrush="{StaticResource BorderBrush}"
-                BorderThickness="0,1,0,0"
-                Background="#FAFAFA">
-            <Label Content="{Binding SearchFooter}"
-                   AutomationProperties.AutomationId="SearchFooter"
-                   Margin="18,0,0,0"
-                   Padding="0"
-                   VerticalContentAlignment="Center"
-                   Foreground="#333333" />
-        </Border>
     </Grid>
-    </DockPanel>
 </Window>

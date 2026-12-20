@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MarkdownReader;
 
@@ -13,9 +14,14 @@ public sealed class AppSettings
 
     public string? LastOpenedFolder { get; set; }
     public bool EditorWordWrap { get; set; }
+    public AppTheme Theme { get; set; } = AppTheme.System;
     public FolderViewMode FolderViewMode { get; set; }
     public ReaderSession? Session { get; set; }
     public List<string> ExcludedFolders { get; set; } = [];
+
+    /// <summary>The recently opened folders and files, stored next to these settings.</summary>
+    [JsonIgnore]
+    public RecentItems RecentItems => new(Path.Combine(Path.GetDirectoryName(_storagePath) ?? "", "recent.json"));
 
     public static string SettingsPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -37,6 +43,7 @@ public sealed class AppSettings
             settings.ExcludedFolders = FolderExclusions.Normalize(settings.ExcludedFolders);
             settings._storagePath = path;
             if (!Enum.IsDefined(settings.FolderViewMode)) settings.FolderViewMode = FolderViewMode.DocumentTabs;
+            if (!Enum.IsDefined(settings.Theme)) settings.Theme = AppTheme.System;
             return settings;
         }
         catch
